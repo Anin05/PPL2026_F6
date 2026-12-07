@@ -71,10 +71,10 @@ class ClientController extends Controller
                 'unique:clients,code',
             ],
             'name' => ['required', 'string', 'max:255'],
-            'address' => ['nullable', 'string'],           // <-- Ditambahkan
+            'address' => ['nullable', 'string'],          
             'city' => ['nullable', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:30'],
-            'mobile' => ['nullable', 'string', 'max:30'],   // <-- Ditambahkan
+            'mobile' => ['nullable', 'string', 'max:30'],  
             'email' => ['nullable', 'email', 'max:255'],
         ]);
 
@@ -91,10 +91,10 @@ class ClientController extends Controller
         $client = Client::create([
             'code' => $request->input('code'),
             'name' => $request->input('name'),
-            'address' => $request->input('address'),       // <-- Ditambahkan
+            'address' => $request->input('address'),      
             'city' => $request->input('city'),
             'phone' => $request->input('phone'),
-            'mobile' => $request->input('mobile'),         // <-- Ditambahkan
+            'mobile' => $request->input('mobile'),        
             'email' => $request->input('email'),
             'status' => 'active',
         ]);
@@ -131,11 +131,11 @@ class ClientController extends Controller
     public function update(
         Request $request,
         string $clientId
-    ): JsonResponse {
-// UBAH BARIS INI: Agar PUT bisa menerima UUID maupun KLI-001
-    $client = Client::where('id', $clientId)
-        ->orWhere('code', $clientId)
-        ->first();
+    ) {
+        $client = Client::where('id', $clientId)
+            ->orWhere('code', $clientId)
+            ->first();
+
         if (!$client) {
             return $this->notFound();
         }
@@ -154,10 +154,10 @@ class ClientController extends Controller
                 'string',
                 'max:255',
             ],
-            'address' => ['sometimes', 'nullable', 'string'],          // <-- Ditambahkan
+            'address' => ['sometimes', 'nullable', 'string'],          
             'city' => ['sometimes', 'nullable', 'string', 'max:255'],
             'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
-            'mobile' => ['sometimes', 'nullable', 'string', 'max:30'], // <-- Ditambahkan
+            'mobile' => ['sometimes', 'nullable', 'string', 'max:30'], 
             'email' => ['sometimes', 'nullable', 'email', 'max:255'],
         ]);
 
@@ -173,6 +173,13 @@ class ClientController extends Controller
 
         $client->update($validator->validated());
 
+        // Jika diakses dari browser web (Blade), redirect kembali ke halaman show
+        if (!request()->expectsJson()) {
+            $identifier = $client->code ?? $client->id;
+            return redirect()->route('klien.show', $identifier)
+                ->with('success', 'Klien berhasil diperbarui.');
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Klien berhasil diperbarui.',
@@ -183,7 +190,6 @@ class ClientController extends Controller
     // PATCH /api/v1/clients/{clientId}/status
     public function updateStatus(Request $request, string $clientId): JsonResponse
     {
-        // Cari berdasarkan 'id' ATAU 'code'
         $client = Client::where('id', $clientId)
             ->orWhere('code', $clientId)
             ->first();
@@ -220,5 +226,49 @@ class ClientController extends Controller
                 'details' => null,
             ],
         ], 404);
+    }
+
+    // GET /klien/{kode}/edit (Halaman Web Blade)
+    public function edit(string $clientId)
+    {
+        $klien = Client::where('id', $clientId)
+            ->orWhere('code', $clientId)
+            ->firstOrFail();
+
+        // Pastikan properti code ada isinya (fallback ke id jika code kosong)
+        if (empty($klien->code)) {
+            $klien->code = $klien->id;
+        }
+
+        return view('klien.edit', compact('klien'));
+    }
+
+    // GET /klien/{kode} (Halaman Detail Web Blade)
+    public function showWeb(Request $request, string $clientId)
+    {
+        $klien = Client::with(['contacts', 'interactions'])
+            ->where('id', $clientId)
+            ->orWhere('code', $clientId)
+            ->firstOrFail();
+
+        if (empty($klien->code)) {
+            $klien->code = $klien->id;
+        }
+
+        $tab = $request->query('tab', 'info');
+        $kontaks = $klien->contacts;
+        $interaksis = $klien->interactions;
+
+        $picCount = $kontaks->where('tipe', 'PIC')->count();
+        $dirCount = $kontaks->where('tipe', 'Direktur')->count();
+
+        return view('klien.show', compact(
+            'klien',
+            'tab',
+            'kontaks',
+            'interaksis',
+            'picCount',
+            'dirCount'
+        ));
     }
 }

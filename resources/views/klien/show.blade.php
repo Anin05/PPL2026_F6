@@ -36,7 +36,7 @@
                     </span>
                 </div>
                 <div class="co-meta">
-                    <span>{{ $klien->kode }}</span>
+                    <span>{{ $klien->code ?? $klien->kode ?? $klien->id }}</span>
                     •
                     <x-icon name="pin" size="13" />
                     <span>{{ $klien->kota }}</span>
@@ -44,18 +44,18 @@
             </div>
         </div>
         <div style="display:flex; gap:8px;">
-            <a class="btn btn-outline" href="{{ route('klien.edit', $klien->kode) }}">
+            <a class="btn btn-outline" href="{{ route('klien.edit', $klien->code ?? $klien->kode ?? $klien->id) }}">
                 <x-icon name="edit" size="16" /> Edit Klien
             </a>
             @if ($klien->status === 'Aktif')
-                <form action="{{ route('klien.arsipkan', $klien->kode) }}" method="POST" onsubmit="return confirm('Pindahkan klien ke arsip?')">
+                <form action="{{ route('klien.arsipkan', $klien->code ?? $klien->kode ?? $klien->id) }}" method="POST" onsubmit="return confirm('Pindahkan klien ke arsip?')">
                     @csrf
                     <button type="submit" class="btn btn-outline">
                         <x-icon name="archive" size="16" /> Arsipkan
                     </button>
                 </form>
             @else
-                <form action="{{ route('klien.pulihkan', $klien->kode) }}" method="POST">
+                <form action="{{ route('klien.pulihkan', $klien->code ?? $klien->kode ?? $klien->id) }}" method="POST">
                     @csrf
                     <button type="submit" class="btn btn-outline">
                         <x-icon name="archive" size="16" /> Pulihkan
@@ -72,13 +72,13 @@
     </div>
 
     <div class="tabs">
-        <a class="tab {{ $tab === 'info' ? 'on' : '' }}" href="{{ route('klien.show', ['kode' => $klien->kode, 'tab' => 'info']) }}">
+        <a class="tab {{ $tab === 'info' ? 'on' : '' }}" href="{{ route('klien.show', ['kode' => $klien->code ?? $klien->kode ?? $klien->id, 'tab' => 'info']) }}">
             Informasi
         </a>
-        <a class="tab {{ $tab === 'pic' ? 'on' : '' }}" href="{{ route('klien.show', ['kode' => $klien->kode, 'tab' => 'pic']) }}">
+        <a class="tab {{ $tab === 'pic' ? 'on' : '' }}" href="{{ route('klien.show', ['kode' => $klien->code ?? $klien->kode ?? $klien->id, 'tab' => 'pic']) }}">
             PIC &amp; Direktur <span class="chip">{{ $kontaks->count() }}</span>
         </a>
-        <a class="tab {{ $tab === 'int' ? 'on' : '' }}" href="{{ route('klien.show', ['kode' => $klien->kode, 'tab' => 'int']) }}">
+        <a class="tab {{ $tab === 'int' ? 'on' : '' }}" href="{{ route('klien.show', ['kode' => $klien->code ?? $klien->kode ?? $klien->id, 'tab' => 'int']) }}">
             Riwayat Interaksi <span class="chip">{{ $interaksis->count() }}</span>
         </a>
     </div>
@@ -95,7 +95,7 @@
         </div>
         <dl class="info-grid" style="border-top: 1px solid var(--border)">
             <div><dt>Nama Perusahaan</dt><dd>{{ $klien->nama }}</dd></div>
-            <div><dt>Kode Klien</dt><dd>{{ $klien->kode }}</dd></div>
+            <div><dt>Kode Klien</dt><dd>{{ $klien->code ?? $klien->kode ?? $klien->id }}</dd></div>
             <div><dt>Status</dt><dd><span class="badge {{ $klien->status === 'Aktif' ? 'ok' : 'mute' }}"><i></i>{{ $klien->status }}</span></dd></div>
             <div class="span2"><dt>Alamat</dt><dd>{{ $klien->alamat ?? '-' }}</dd></div>
             <div><dt>Kota</dt><dd>{{ $klien->kota }}</dd></div>
@@ -119,10 +119,10 @@
                 <div class="sub">{{ $interaksis->count() }} interaksi tercatat untuk klien ini.</div>
             </div>
             <div style="display:flex; gap:8px;">
-                <a class="btn btn-primary btn-sm" href="{{ route('riwayat.create', ['klien_kode' => $klien->kode]) }}">
+                <a class="btn btn-primary btn-sm" href="{{ route('riwayat.create', ['klien_kode' => $klien->code ?? $klien->kode ?? $klien->id]) }}">
                     <x-icon name="plus" size="14" /> Catat Interaksi
                 </a>
-                <a class="btn btn-outline btn-sm" href="{{ route('riwayat.index', ['klien' => $klien->kode]) }}">
+                <a class="btn btn-outline btn-sm" href="{{ route('riwayat.index', ['klien' => $klien->code ?? $klien->kode ?? $klien->id]) }}">
                     Lihat di Riwayat
                 </a>
             </div>
@@ -161,7 +161,7 @@
                 <h2>PIC &amp; Direktur</h2>
                 <div class="sub">{{ $kontaks->count() }} kontak · {{ $picCount }} PIC · {{ $dirCount }} Direktur</div>
             </div>
-            <a class="btn btn-primary" href="{{ route('kontak.create', ['klien_kode' => $klien->kode]) }}">
+            <a class="btn btn-primary" href="{{ route('kontak.create', ['klien_kode' => $klien->code ?? $klien->kode ?? $klien->id]) }}">
                 <x-icon name="plus" size="16" /> Tambah Kontak
             </a>
         </div>
@@ -240,4 +240,3 @@
     </section>
 @endif
 @endsection
-

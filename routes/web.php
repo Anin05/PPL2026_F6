@@ -1,15 +1,23 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\ClientController;
 
 Route::redirect('/', '/dashboard');
 Route::view('/login', 'login')->name('login');
 Route::view('/dashboard', 'dashboard')->name('dashboard');
 
+// Rute Website Klien (Blade Views)
 Route::view('/klien', 'klien.index')->name('klien.index');
 Route::view('/klien/tambah', 'klien.create')->name('klien.create');
-Route::get('/klien/{kode}', fn ($kode) => view('klien.show', compact('kode')))->name('klien.show');
-Route::get('/klien/{kode}/edit', fn ($kode) => view('klien.edit', compact('kode')))->name('klien.edit');
+Route::get('/klien/{kode}', [ClientController::class, 'showWeb'])->name('klien.show');
+
+Route::get('/klien/{kode}/edit', [ClientController::class, 'edit'])->name('klien.edit');
+Route::put('/klien/{clientId}', [ClientController::class, 'update'])->name('klien.update');
+
+// TAMBAHKAN DUA RUTE INI:
+Route::post('/klien/{clientId}/arsipkan', [ClientController::class, 'updateStatus'])->name('klien.arsipkan');
+Route::post('/klien/{clientId}/pulihkan', [ClientController::class, 'updateStatus'])->name('klien.pulihkan');
 
 Route::view('/kontak', 'kontak.index')->name('kontak.index');
 Route::view('/kontak/tambah', 'kontak.create')->name('kontak.create');

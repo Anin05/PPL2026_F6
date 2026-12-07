@@ -9,7 +9,7 @@
     <x-icon name="chevR" size="12" />
     <a href="{{ route('klien.index') }}">Master Klien</a>
     <x-icon name="chevR" size="12" />
-    <a href="{{ route('klien.show', $klien->kode) }}">{{ $klien->kode }}</a>
+    <a href="{{ route('klien.show', $klien->code ?? $klien->kode ?? $klien->id) }}">{{ $klien->code ?? $klien->kode ?? $klien->id }}</a>
     <x-icon name="chevR" size="12" />
     <span class="cur">Edit Klien</span>
 </nav>
@@ -19,13 +19,13 @@
         <h1>Edit Klien</h1>
         <p>Perbarui informasi perusahaan klien {{ $klien->nama }}.</p>
     </div>
-    <a class="btn btn-outline" href="{{ route('klien.show', $klien->kode) }}">
+    <a class="btn btn-outline" href="{{ route('klien.show', $klien->code ?? $klien->kode ?? $klien->id) }}">
         <x-icon name="arrowL" size="16" /> Kembali
     </a>
 </div>
 
 <div class="form-grid">
-    <form class="card" action="{{ route('klien.update', $klien->kode) }}" method="POST">
+    <form class="card" action="{{ route('klien.update', $klien->code ?? $klien->kode ?? $klien->id) }}" method="POST">
         @csrf
         @method('PUT')
         <div class="f-head">
@@ -50,7 +50,7 @@
             <div class="field">
                 <label>Kode Klien</label>
                 <div class="inp">
-                    <input readonly value="{{ $klien->kode }}" style="background:#f8fafc; color:#64748b;">
+                    <input readonly value="{{ $klien->code ?? $klien->kode ?? $klien->id }}" style="background:#f8fafc; color:#64748b;">
                     <span class="ic-lock"><x-icon name="lock" size="15" /></span>
                 </div>
                 <div class="hint">Kode klien bersifat permanen.</div>
@@ -134,9 +134,9 @@
         </div>
 
         <div class="f-foot">
-            <div class="req">* Wajib diisi</div>
+            <div class="req">Wajib diisi</div>
             <div class="btns">
-                <a class="btn btn-outline" href="{{ route('klien.show', $klien->kode) }}">Batal</a>
+                <a class="btn btn-outline" href="{{ route('klien.show', $klien->code ?? $klien->kode ?? $klien->id) }}">Batal</a>
                 <button class="btn btn-primary" type="submit">
                     <x-icon name="check" size="16" /> Simpan Perubahan
                 </button>
@@ -160,4 +160,3 @@
     </aside>
 </div>
 @endsection
-
