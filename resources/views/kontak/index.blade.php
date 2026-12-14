@@ -150,9 +150,6 @@ let page = 1;
 let lastPage = 1;
 let searchTimer = null;
 
-const esc = (s) => String(s ?? '-').replace(/[&<>"']/g,
-    (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
 function formatWaLink(phone) {
     if (!phone) return '#';
     let clean = String(phone).replace(/[^0-9]/g, '');
@@ -162,12 +159,12 @@ function formatWaLink(phone) {
 
 async function muatKlienFilter() {
     try {
-        const res = await api('GET', '/clients?limit=100&status=active');
+        const res = await api('GET', '/clients?limit=100');
         const sel = document.getElementById('klien');
         (res.data || []).forEach(c => {
             const opt = document.createElement('option');
             opt.value = c.id;
-            opt.textContent = c.code + ' · ' + c.name;
+            opt.textContent = c.code + ' · ' + c.name + (c.status === 'archived' ? ' (Arsip)' : '');
             sel.appendChild(opt);
         });
     } catch (e) {
@@ -253,8 +250,9 @@ async function muatKontak() {
                 + '</tr>';
         }).join('');
     } catch (err) {
+        if (err.isUnauthorized) return;
         console.error(err);
-        const pesan = (err.error && err.error.message) || 'Gagal memuat data kontak.';
+        const pesan = formatApiError(err, 'Gagal memuat data kontak.');
         tbody.innerHTML = '<tr><td colspan="8" class="empty">' + esc(pesan) + '</td></tr>';
     }
 }

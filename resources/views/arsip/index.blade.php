@@ -59,10 +59,19 @@
 </div>
 
 <section class="card">
+    <div class="tabs" style="padding: 0 16px; border-bottom: 1px solid var(--border);">
+        <button type="button" class="tab on" id="tab-btn-klien" onclick="switchArchiveTab('klien')">
+            Klien Diarsipkan <span class="chip" id="chip-tab-klien">0</span>
+        </button>
+        <button type="button" class="tab" id="tab-btn-kontak" onclick="switchArchiveTab('kontak')">
+            Kontak Diarsipkan <span class="chip" id="chip-tab-kontak">0</span>
+        </button>
+    </div>
+
     <div class="card-head">
         <div class="ch-l">
-            <h2>Klien Diarsipkan</h2>
-            <span class="chip" id="chip-total">0 klien</span>
+            <h2 id="archive-heading">Klien Diarsipkan</h2>
+            <span class="chip" id="chip-total">0 data</span>
         </div>
         <span class="muted sm" id="info-halaman"></span>
     </div>
@@ -74,7 +83,7 @@
             <input id="q" placeholder="Cari kode atau nama perusahaan..." autocomplete="off">
         </label>
 
-        <div class="sel">
+        <div class="sel" id="wrap-kota">
             <select id="kota">
                 <option value="">Semua kota</option>
             </select>
@@ -87,7 +96,7 @@
     <!-- Table -->
     <div class="tbl-wrap">
         <table class="tbl">
-            <thead>
+            <thead id="thead">
                 <tr>
                     <th>Kode / Perusahaan</th>
                     <th>Kota</th>
@@ -127,31 +136,59 @@
 
 @push('scripts')
 <script>
+let currentTab = 'klien';
 let limit = 6;
 let page = 1;
 let lastPage = 1;
 let searchTimer = null;
-let citiesLoaded = false;
 
-const esc = (s) => String(s ?? '-').replace(/[&<>"']/g,
-    (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function switchArchiveTab(tab) {
+    currentTab = tab;
+    page = 1;
+    document.getElementById('tab-btn-klien').classList.toggle('on', tab === 'klien');
+    document.getElementById('tab-btn-kontak').classList.toggle('on', tab === 'kontak');
+    document.getElementById('wrap-kota').style.display = tab === 'klien' ? 'block' : 'none';
+    document.getElementById('archive-heading').textContent = tab === 'klien' ? 'Klien Diarsipkan' : 'Kontak Diarsipkan';
+    document.getElementById('q').placeholder = tab === 'klien'
+        ? 'Cari kode atau nama perusahaan...'
+        : 'Cari nama kontak, jabatan, atau perusahaan...';
+
+    if (tab === 'klien') {
+        document.getElementById('thead').innerHTML = '<tr><th>Kode / Perusahaan</th><th>Kota</th><th>Telepon</th><th>Email</th><th>Kontak Terkait</th><th>Status</th><th>Aksi</th></tr>';
+        muatKotaFilter();
+    } else {
+        document.getElementById('thead').innerHTML = '<tr><th>Nama Kontak</th><th>Perusahaan</th><th>Tipe</th><th>Jabatan</th><th>No. HP / WA</th><th>Status</th><th>Aksi</th></tr>';
+    }
+
+    muatArsip();
+}
 
 async function muatKotaFilter() {
-    if (citiesLoaded) return;
     try {
-        const res = await api('GET', '/clients?limit=100');
+        const res = await api('GET', '/clients?limit=100&status=archived');
         const cities = new Set();
         (res.data || []).forEach(c => { if (c.city) cities.add(c.city); });
         const sel = document.getElementById('kota');
+        const prevVal = sel.value;
+        sel.innerHTML = '<option value="">Semua kota</option>';
         cities.forEach(city => {
             const opt = document.createElement('option');
             opt.value = city;
             opt.textContent = city;
+            if (city === prevVal) opt.selected = true;
             sel.appendChild(opt);
         });
-        citiesLoaded = true;
     } catch (e) {
-        console.error(e);
+        if (!e.isUnauthorized) console.error(e);
+    }
+}
+
+async function muatJumlahKontakArsip() {
+    try {
+        const res = await api('GET', '/contacts?limit=1&status=archived');
+        document.getElementById('chip-tab-kontak').textContent = res.meta?.total ?? 0;
+    } catch (e) {
+        if (!e.isUnauthorized) console.error(e);
     }
 }
 
@@ -162,7 +199,12 @@ async function muatArsip() {
 
     const btnReset = document.getElementById('btn-reset');
     if (btnReset) {
-        btnReset.style.display = (q || kota) ? 'inline-flex' : 'none';
+        btnReset.style.display = (q || (currentTab === 'klien' && kota)) ? 'inline-flex' : 'none';
+    }
+
+    if (currentTab === 'kontak') {
+        await muatArsipKontak(q);
+        return;
     }
 
     const params = new URLSearchParams({ limit, page, status: 'archived' });
@@ -177,6 +219,7 @@ async function muatArsip() {
             document.getElementById('st-total').textContent = res.meta.stats.total ?? 0;
             document.getElementById('st-aktif').textContent = res.meta.stats.active ?? 0;
             document.getElementById('st-arsip').textContent = res.meta.stats.archived ?? 0;
+            document.getElementById('chip-tab-klien').textContent = res.meta.stats.archived ?? 0;
         }
 
         document.getElementById('chip-total').textContent = (res.meta.total ?? 0) + ' klien arsip';
@@ -201,7 +244,7 @@ async function muatArsip() {
             return '<tr>'
                 + '<td><div class="two"><span><b>' + esc(c.name) + '</b></span><small>' + esc(c.code) + '</small></div></td>'
                 + '<td>' + esc(c.city) + '</td>'
-                + '<td>' + esc(c.phone) + '</td>'
+                + '<td>' + esc(c.phone || c.mobile) + '</td>'
                 + '<td>' + esc(c.email) + '</td>'
                 + '<td><span class="cnt" style="display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:600;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> ' + contactsCount + ' kontak</span></td>'
                 + '<td><span class="badge mute"><i></i>Arsip</span></td>'
@@ -214,8 +257,57 @@ async function muatArsip() {
                 + '</tr>';
         }).join('');
     } catch (err) {
+        if (err.isUnauthorized) return;
         console.error(err);
-        const pesan = (err.error && err.error.message) || 'Gagal memuat arsip klien.';
+        const pesan = formatApiError(err, 'Gagal memuat arsip klien.');
+        tbody.innerHTML = '<tr><td colspan="7" class="empty">' + esc(pesan) + '</td></tr>';
+    }
+}
+
+async function muatArsipKontak(q) {
+    const tbody = document.getElementById('tbody');
+    const params = new URLSearchParams({ limit, page, status: 'archived' });
+    if (q) params.set('q', q);
+
+    try {
+        const res = await api('GET', '/contacts?' + params.toString());
+        lastPage = res.meta.last_page || 1;
+        document.getElementById('chip-tab-kontak').textContent = res.meta.total ?? 0;
+        document.getElementById('chip-total').textContent = (res.meta.total ?? 0) + ' kontak arsip';
+        document.getElementById('info-halaman').textContent = 'Halaman ' + (res.meta.current_page || 1) + ' dari ' + lastPage;
+        document.getElementById('info-baris').textContent = 'Menampilkan total ' + (res.meta.total ?? 0) + ' kontak arsip';
+        document.getElementById('no-halaman').textContent = (res.meta.current_page || 1) + ' / ' + lastPage;
+        document.getElementById('prev').disabled = page <= 1;
+        document.getElementById('next').disabled = page >= lastPage;
+
+        if (!res.data || res.data.length === 0) {
+            const pesan = q
+                ? 'Tidak ada kontak arsip yang cocok dengan filter pencarian.'
+                : 'Belum ada kontak yang diarsipkan.';
+            tbody.innerHTML = '<tr><td colspan="7" class="empty">' + pesan + '</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = res.data.map(k => {
+            const clientName = k.client ? esc(k.client.name) : '-';
+            const clientCode = k.client ? esc(k.client.code) : '';
+            return '<tr>'
+                + '<td><b>' + esc(k.name) + '</b></td>'
+                + '<td><div class="two"><span>' + clientName + '</span><small>' + clientCode + '</small></div></td>'
+                + '<td><span class="tag">' + esc(k.type) + '</span></td>'
+                + '<td>' + esc(k.position) + '</td>'
+                + '<td>' + esc(k.phone || k.email) + '</td>'
+                + '<td><span class="badge mute"><i></i>Arsip</span></td>'
+                + '<td><div class="acts" style="display:flex; gap:6px;">'
+                + '<a href="/kontak/' + encodeURIComponent(k.id) + '/edit" class="btn btn-outline btn-sm">Edit</a>'
+                + '<button type="button" class="btn btn-outline btn-sm" onclick="pulihkanKontak(\'' + esc(k.id) + '\')">Pulihkan</button>'
+                + '</div></td>'
+                + '</tr>';
+        }).join('');
+    } catch (err) {
+        if (err.isUnauthorized) return;
+        console.error(err);
+        const pesan = formatApiError(err, 'Gagal memuat arsip kontak.');
         tbody.innerHTML = '<tr><td colspan="7" class="empty">' + esc(pesan) + '</td></tr>';
     }
 }
@@ -223,10 +315,28 @@ async function muatArsip() {
 async function pulihkan(id) {
     if (!confirm('Pulihkan klien ini dan kembalikan ke daftar aktif?')) return;
     try {
-        await api('PATCH', '/clients/' + encodeURIComponent(id) + '/status', { status: 'active' });
-        await muatArsip();
+        const res = await api('PATCH', '/clients/' + encodeURIComponent(id) + '/status', { status: 'active' });
+        if (typeof showFlash === 'function') showFlash(res.message || 'Klien berhasil dipulihkan.', 'ok');
+        await Promise.all([muatKotaFilter(), muatJumlahKontakArsip(), muatArsip()]);
     } catch (err) {
-        alert((err.error && err.error.message) || 'Gagal memulihkan klien.');
+        if (err.isUnauthorized) return;
+        const msg = (err.error && err.error.message) || 'Gagal memulihkan klien.';
+        if (typeof showFlash === 'function') showFlash(msg, 'error');
+        else alert(msg);
+    }
+}
+
+async function pulihkanKontak(id) {
+    if (!confirm('Pulihkan kontak ini ke daftar aktif?')) return;
+    try {
+        const res = await api('PATCH', '/contacts/' + encodeURIComponent(id) + '/status', { status: 'active' });
+        if (typeof showFlash === 'function') showFlash(res.message || 'Kontak berhasil dipulihkan.', 'ok');
+        await Promise.all([muatJumlahKontakArsip(), muatArsip()]);
+    } catch (err) {
+        if (err.isUnauthorized) return;
+        const msg = (err.error && err.error.message) || 'Gagal memulihkan kontak.';
+        if (typeof showFlash === 'function') showFlash(msg, 'error');
+        else alert(msg);
     }
 }
 
@@ -251,6 +361,7 @@ document.getElementById('prev').addEventListener('click', () => { if (page > 1) 
 document.getElementById('next').addEventListener('click', () => { if (page < lastPage) { page++; muatArsip(); } });
 
 muatKotaFilter();
+muatJumlahKontakArsip();
 muatArsip();
 </script>
 @endpush
