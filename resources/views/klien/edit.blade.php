@@ -9,17 +9,17 @@
     <x-icon name="chevR" size="12" />
     <a href="{{ route('klien.index') }}">Master Klien</a>
     <x-icon name="chevR" size="12" />
-    <a href="/klien/{{ $kode }}" id="crumb-kode">{{ $kode }}</a>
+    <a href="/klien/{{ $kode }}">{{ $klien?->code ?? $kode }}</a>
     <x-icon name="chevR" size="12" />
     <span class="cur">Edit Klien</span>
 </nav>
 
 <div class="page-head">
     <div>
-        <h1 id="page-head-title">Edit Klien</h1>
-        <p id="page-head-sub">Perbarui informasi perusahaan klien.</p>
+        <h1>Edit Klien - {{ $klien?->name ?? $kode }}</h1>
+        <p>Perbarui informasi perusahaan {{ $klien?->name ?? 'klien' }}.</p>
     </div>
-    <a class="btn btn-outline" href="/klien/{{ $kode }}" id="btn-kembali">
+    <a class="btn btn-outline" href="/klien/{{ $kode }}">
         <x-icon name="arrowL" size="16" /> Kembali
     </a>
 </div>
@@ -36,7 +36,7 @@
             <div class="field" id="field-name">
                 <label>Nama Perusahaan <em>*</em></label>
                 <div class="inp">
-                    <input name="name" id="inp-name" placeholder="Masukkan nama perusahaan" required>
+                    <input name="name" id="inp-name" value="{{ $klien?->name ?? '' }}" placeholder="Masukkan nama perusahaan" required>
                     <span class="ic-err"><x-icon name="alert" size="16" /></span>
                 </div>
             </div>
@@ -45,7 +45,7 @@
             <div class="field">
                 <label>Kode Klien</label>
                 <div class="inp">
-                    <input readonly id="inp-code" value="{{ $kode }}" style="background:#f8fafc; color:#64748b;">
+                    <input readonly id="inp-code" value="{{ $klien?->code ?? $kode }}" style="background:#f8fafc; color:#64748b;">
                     <span class="ic-lock"><x-icon name="lock" size="15" /></span>
                 </div>
                 <div class="hint">Kode klien bersifat permanen dan tidak dapat diubah.</div>
@@ -55,7 +55,7 @@
             <div class="field full" id="field-address">
                 <label>Alamat</label>
                 <div class="inp">
-                    <textarea name="address" id="inp-address" placeholder="Contoh: Jl. Jenderal Sudirman No. 25, Tanah Abang"></textarea>
+                    <textarea name="address" id="inp-address" placeholder="Contoh: Jl. Jenderal Sudirman No. 25, Tanah Abang">{{ $klien?->address ?? '' }}</textarea>
                 </div>
             </div>
 
@@ -63,7 +63,7 @@
             <div class="field" id="field-city">
                 <label>Kota <em>*</em></label>
                 <div class="inp">
-                    <input name="city" id="inp-city" placeholder="Contoh: Jakarta Pusat" required>
+                    <input name="city" id="inp-city" value="{{ $klien?->city ?? '' }}" placeholder="Contoh: Jakarta Pusat" required>
                     <span class="ic-err"><x-icon name="alert" size="16" /></span>
                 </div>
             </div>
@@ -72,7 +72,7 @@
             <div class="field" id="field-phone">
                 <label>Telepon</label>
                 <div class="inp">
-                    <input name="phone" id="inp-phone" placeholder="Contoh: 021-5550-1200">
+                    <input name="phone" id="inp-phone" value="{{ $klien?->phone ?? '' }}" placeholder="Contoh: 021-5550-1200">
                 </div>
             </div>
 
@@ -80,7 +80,7 @@
             <div class="field" id="field-mobile">
                 <label>No. HP / WA</label>
                 <div class="inp">
-                    <input name="mobile" id="inp-mobile" placeholder="Contoh: 0812-9900-1200">
+                    <input name="mobile" id="inp-mobile" value="{{ $klien?->mobile ?? '' }}" placeholder="Contoh: 0812-9900-1200">
                 </div>
                 <div class="hint">Dapat digunakan untuk kontak WhatsApp.</div>
             </div>
@@ -89,7 +89,7 @@
             <div class="field" id="field-email">
                 <label>Email</label>
                 <div class="inp">
-                    <input name="email" id="inp-email" type="email" placeholder="contact@perusahaan.co.id">
+                    <input name="email" id="inp-email" type="email" value="{{ $klien?->email ?? '' }}" placeholder="contact@perusahaan.co.id">
                     <span class="ic-err"><x-icon name="alert" size="16" /></span>
                 </div>
             </div>
@@ -99,8 +99,8 @@
                 <label>Status</label>
                 <div class="inp">
                     <select name="status" id="sel-status">
-                        <option value="active">Aktif</option>
-                        <option value="archived">Arsip</option>
+                        <option value="active" {{ ($klien?->status ?? 'active') === 'active' ? 'selected' : '' }}>Aktif</option>
+                        <option value="archived" {{ ($klien?->status ?? '') === 'archived' ? 'selected' : '' }}>Arsip</option>
                     </select>
                     <x-icon name="chevD" size="15" class="chev" />
                 </div>
@@ -143,30 +143,8 @@
 
 @push('scripts')
 <script>
+let CLIENT_ID = @json($klien?->id ?? null);
 const KODE = @json($kode);
-let clientId = null;
-
-async function muatDataKlien() {
-    try {
-        const res = await api('GET', '/clients/' + encodeURIComponent(KODE));
-        const c = res.data;
-        clientId = c.id;
-
-        document.getElementById('page-head-title').textContent = 'Edit Klien - ' + c.name;
-        document.getElementById('page-head-sub').textContent = 'Perbarui informasi perusahaan ' + c.name + '.';
-        document.getElementById('inp-name').value = c.name || '';
-        document.getElementById('inp-code').value = c.code || '';
-        document.getElementById('inp-address').value = c.address || '';
-        document.getElementById('inp-city').value = c.city || '';
-        document.getElementById('inp-phone').value = c.phone || '';
-        document.getElementById('inp-mobile').value = c.mobile || '';
-        document.getElementById('inp-email').value = c.email || '';
-        document.getElementById('sel-status').value = c.status || 'active';
-    } catch (err) {
-        alert((err.error && err.error.message) || 'Gagal memuat data klien.');
-        location.href = '/klien';
-    }
-}
 
 function tampilkanError(details) {
     document.querySelectorAll('.err-msg.js').forEach(e => e.remove());
@@ -182,9 +160,29 @@ function tampilkanError(details) {
     });
 }
 
+async function sinkronkanDataKlien() {
+    try {
+        const res = await api('GET', '/clients/' + encodeURIComponent(KODE));
+        const c = res.data;
+        if (!c) return;
+        CLIENT_ID = c.id;
+        document.getElementById('inp-name').value = c.name || '';
+        document.getElementById('inp-code').value = c.code || KODE;
+        document.getElementById('inp-address').value = c.address || '';
+        document.getElementById('inp-city').value = c.city || '';
+        document.getElementById('inp-phone').value = c.phone || '';
+        document.getElementById('inp-mobile').value = c.mobile || '';
+        document.getElementById('inp-email').value = c.email || '';
+        document.getElementById('sel-status').value = c.status || 'active';
+    } catch (err) {
+        if (err.isUnauthorized) return;
+        console.error(err);
+    }
+}
+
 document.getElementById('form-edit-klien').addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!clientId) return;
+    const targetId = CLIENT_ID || KODE;
 
     const btn = document.getElementById('btn-submit');
     const label = btn.innerHTML;
@@ -194,7 +192,7 @@ document.getElementById('form-edit-klien').addEventListener('submit', async (e) 
     const f = Object.fromEntries(new FormData(e.target));
 
     try {
-        await api('PUT', '/clients/' + clientId, {
+        await api('PUT', '/clients/' + encodeURIComponent(targetId), {
             name: f.name,
             address: f.address,
             city: f.city,
@@ -207,13 +205,18 @@ document.getElementById('form-edit-klien').addEventListener('submit', async (e) 
         sessionStorage.setItem('flash', 'Data klien ' + f.name + ' berhasil diperbarui.');
         location.href = '/klien';
     } catch (err) {
+        if (err.isUnauthorized) return;
         tampilkanError(err.error && err.error.details);
-        alert((err.error && err.error.message) || 'Gagal memperbarui data klien.');
+        const msg = (err.error && err.error.message) || 'Gagal memperbarui data klien.';
+        if (typeof showFlash === 'function') showFlash(msg, 'error');
+        else alert(msg);
         btn.disabled = false;
         btn.innerHTML = label;
     }
 });
 
-muatDataKlien();
+if (!CLIENT_ID) {
+    sinkronkanDataKlien();
+}
 </script>
 @endpush

@@ -1,21 +1,36 @@
 <?php
 
+use App\Http\Controllers\ArsipController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\KlienController;
+use App\Http\Controllers\KontakController;
+use App\Http\Controllers\RiwayatController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard');
-Route::view('/login', 'login')->name('login');
-Route::view('/dashboard', 'dashboard')->name('dashboard');
 
-Route::view('/klien', 'klien.index')->name('klien.index');
-Route::view('/klien/tambah', 'klien.create')->name('klien.create');
-Route::get('/klien/{kode}', fn ($kode) => view('klien.show', compact('kode')))->name('klien.show');
-Route::get('/klien/{kode}/edit', fn ($kode) => view('klien.edit', compact('kode')))->name('klien.edit');
+// Autentikasi
+Route::get('/login', [AuthController::class, 'login'])->name('login');
 
-Route::view('/kontak', 'kontak.index')->name('kontak.index');
-Route::view('/kontak/tambah', 'kontak.create')->name('kontak.create');
-Route::get('/kontak/{id}/edit', fn ($id) => view('kontak.edit', compact('id')))->name('kontak.edit');
+// Dashboard
+Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-Route::view('/riwayat', 'riwayat.index')->name('riwayat.index');
-Route::view('/riwayat/tambah', 'riwayat.create')->name('riwayat.create');
+// Master Klien
+Route::get('/klien', [KlienController::class, 'index'])->name('klien.index');
+Route::get('/klien/tambah', [KlienController::class, 'create'])->name('klien.create');
+Route::get('/klien/{kode}', [KlienController::class, 'show'])->name('klien.show');
+Route::get('/klien/{kode}/edit', [KlienController::class, 'edit'])->name('klien.edit');
+Route::put('/klien/{kode}', [KlienController::class, 'update'])->name('klien.update');
 
-Route::view('/arsip', 'arsip.index')->name('arsip.index');
+// Kontak Klien
+Route::get('/kontak', [KontakController::class, 'index'])->name('kontak.index');
+Route::get('/kontak/tambah', [KontakController::class, 'create'])->name('kontak.create');
+Route::get('/kontak/{id}/edit', [KontakController::class, 'edit'])->name('kontak.edit');
+
+// Riwayat Interaksi
+Route::get('/riwayat', [RiwayatController::class, 'index'])->name('riwayat.index');
+Route::get('/riwayat/tambah', [RiwayatController::class, 'create'])->name('riwayat.create');
+
+// Arsip
+Route::get('/arsip', [ArsipController::class, 'index'])->name('arsip.index');

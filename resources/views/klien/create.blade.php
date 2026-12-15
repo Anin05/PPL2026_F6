@@ -31,96 +31,75 @@
 
         <div class="f-body">
             <!-- Nama Perusahaan -->
-            <div class="field {{ $errors->has('nama') ? 'err' : '' }}">
+            <div class="field" id="field-name">
                 <label>Nama Perusahaan <em>*</em></label>
                 <div class="inp">
-                    <input name="nama" value="{{ old('nama') }}" placeholder="Masukkan nama perusahaan" required autofocus>
+                    <input name="nama" placeholder="Masukkan nama perusahaan" required autofocus>
                     <span class="ic-err"><x-icon name="alert" size="16" /></span>
                 </div>
-                @error('nama')
-                    <div class="err-msg">{{ $message }}</div>
-                @enderror
             </div>
 
-            <!-- Kode Klien (Otomatis) -->
-            <div class="field">
+            <!-- Kode Klien -->
+            <div class="field" id="field-code">
                 <label>Kode Klien</label>
                 <div class="inp">
-                    <input readonly value="Dibuat otomatis" style="background:#f8fafc; color:#64748b;">
-                    <span class="ic-lock"><x-icon name="lock" size="15" /></span>
+                    <input name="kode" id="inp-kode" placeholder="Otomatis (misal: CLI-004)">
+                    <span class="ic-err"><x-icon name="alert" size="16" /></span>
                 </div>
-                <div class="hint">Kode unik dibuat otomatis saat data disimpan.</div>
+                <div class="hint">Isi manual (contoh: CLI-004) atau kosongkan untuk dibuat otomatis.</div>
             </div>
 
             <!-- Alamat -->
-            <div class="field full {{ $errors->has('alamat') ? 'err' : '' }}">
+            <div class="field full" id="field-address">
                 <label>Alamat</label>
                 <div class="inp">
-                    <textarea name="alamat" placeholder="Contoh: Jl. Jenderal Sudirman No. 25, Tanah Abang">{{ old('alamat') }}</textarea>
+                    <textarea name="alamat" placeholder="Contoh: Jl. Jenderal Sudirman No. 25, Tanah Abang"></textarea>
                 </div>
-                @error('alamat')
-                    <div class="err-msg">{{ $message }}</div>
-                @enderror
             </div>
 
             <!-- Kota -->
-            <div class="field {{ $errors->has('kota') ? 'err' : '' }}">
+            <div class="field" id="field-city">
                 <label>Kota <em>*</em></label>
                 <div class="inp">
-                    <input name="kota" value="{{ old('kota') }}" placeholder="Contoh: Jakarta Pusat" required>
+                    <input name="kota" placeholder="Contoh: Jakarta Pusat" required>
                     <span class="ic-err"><x-icon name="alert" size="16" /></span>
                 </div>
-                @error('kota')
-                    <div class="err-msg">{{ $message }}</div>
-                @enderror
             </div>
 
             <!-- Telepon -->
-            <div class="field {{ $errors->has('telp') ? 'err' : '' }}">
+            <div class="field" id="field-phone">
                 <label>Telepon</label>
                 <div class="inp">
-                    <input name="telp" value="{{ old('telp') }}" placeholder="Contoh: 021-5550-1200">
+                    <input name="telp" placeholder="Contoh: 021-5550-1200">
                 </div>
-                @error('telp')
-                    <div class="err-msg">{{ $message }}</div>
-                @enderror
             </div>
 
             <!-- HP / WhatsApp -->
-            <div class="field {{ $errors->has('hp') ? 'err' : '' }}">
+            <div class="field" id="field-mobile">
                 <label>No. HP / WA</label>
                 <div class="inp">
-                    <input name="hp" value="{{ old('hp') }}" placeholder="Contoh: 0812-9900-1200">
+                    <input name="hp" placeholder="Contoh: 0812-9900-1200">
                 </div>
                 <div class="hint">Dapat digunakan untuk kontak WhatsApp.</div>
-                @error('hp')
-                    <div class="err-msg">{{ $message }}</div>
-                @enderror
             </div>
 
             <!-- Email -->
-            <div class="field {{ $errors->has('email') ? 'err' : '' }}">
+            <div class="field" id="field-email">
                 <label>Email</label>
                 <div class="inp">
-                    <input name="email" type="email" value="{{ old('email') }}" placeholder="contact@perusahaan.co.id">
+                    <input name="email" type="email" placeholder="contact@perusahaan.co.id">
                     <span class="ic-err"><x-icon name="alert" size="16" /></span>
                 </div>
-                @error('email')
-                    <div class="err-msg">{{ $message }}</div>
-                @enderror
             </div>
 
             <!-- Status -->
             <div class="field full">
-                <label>Status</label>
+                <label>Status Awal</label>
                 <div class="inp">
-                    <select name="status">
-                        <option value="Aktif" {{ old('status', 'Aktif') === 'Aktif' ? 'selected' : '' }}>Aktif</option>
-                        <option value="Arsip" {{ old('status') === 'Arsip' ? 'selected' : '' }}>Arsip</option>
-                    </select>
-                    <x-icon name="chevD" size="15" class="chev" />
+                    <input readonly value="Aktif" style="background:#f8fafc; color:#64748b;">
+                    <span class="ic-lock"><x-icon name="lock" size="15" /></span>
                 </div>
-                <div class="hint">Status awal klien baru adalah Aktif. Klien aktif dapat digunakan pada transaksi.</div>
+                <div class="hint">Status awal klien baru adalah Aktif dan dapat diarsipkan kapan saja setelah tersimpan.</div>
             </div>
 
             <div class="f-note full">
@@ -168,15 +147,16 @@
 @endsection
 @push('scripts')
 <script>
-const PETA = { name: 'nama', address: 'alamat', city: 'kota', phone: 'telp', mobile: 'hp', email: 'email' };
+const PETA = { code: 'kode', name: 'nama', address: 'alamat', city: 'kota', phone: 'telp', mobile: 'hp', email: 'email' };
 
 function tampilkanError(details) {
   document.querySelectorAll('.err-msg.js').forEach(e => e.remove());
   document.querySelectorAll('.field.err').forEach(e => e.classList.remove('err'));
   Object.entries(details || {}).forEach(([field, pesan]) => {
-    const input = document.querySelector('[name="' + PETA[field] + '"]');
+    const input = document.querySelector('[name="' + (PETA[field] || field) + '"]');
     if (!input) return;
     const box = input.closest('.field');
+    if (!box) return;
     box.classList.add('err');
     const msg = document.createElement('div');
     msg.className = 'err-msg js';
@@ -192,17 +172,27 @@ document.getElementById('form-klien').addEventListener('submit', async (e) => {
   btn.disabled = true;
   btn.textContent = 'Menyimpan data klien...';
   const f = Object.fromEntries(new FormData(e.target));
+  const generatedCode = 'CLI-' + String(Date.now()).slice(-6);
+  const code = (f.kode || '').trim() || generatedCode;
+
   try {
-   await api('POST', '/clients', {
-  code: 'UJI-' + Date.now(),   
-  name: f.nama, address: f.alamat, city: f.kota,
-  phone: f.telp, mobile: f.hp, email: f.email,
-});
-    sessionStorage.setItem('flash', 'Data klien berhasil disimpan. Kode klien berhasil dibuat otomatis.');
+    await api('POST', '/clients', {
+      code,
+      name: f.nama,
+      address: f.alamat,
+      city: f.kota,
+      phone: f.telp,
+      mobile: f.hp,
+      email: f.email,
+    });
+    sessionStorage.setItem('flash', 'Data klien berhasil disimpan dengan kode ' + code + '.');
     location.href = '/klien';
   } catch (err) {
+    if (err.isUnauthorized) return;
     tampilkanError(err.error && err.error.details);
-    if (err.error && err.error.message) alert(err.error.message);
+    const msg = (err.error && err.error.message) || 'Gagal menyimpan data klien.';
+    if (typeof showFlash === 'function') showFlash(msg, 'error');
+    else alert(msg);
     btn.disabled = false;
     btn.innerHTML = label;
   }
