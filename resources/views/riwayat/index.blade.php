@@ -97,9 +97,6 @@ let selectedId = null;
 let currentItems = [];
 let searchTimer = null;
 
-const esc = (s) => String(s ?? '-').replace(/[&<>"']/g,
-    (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
 function getIconSvg(type) {
     const t = String(type).toLowerCase();
     if (t.includes('rapat') || t.includes('meeting') || t.includes('video')) {
@@ -187,13 +184,15 @@ async function muatRiwayat() {
             const clientName = i.client ? esc(i.client.name) : 'Klien';
             const clientCode = i.client ? esc(i.client.code) : '-';
             const isOn = selectedId === i.id;
+            const rawNotes = String(i.notes || '-');
+            const shortNotes = rawNotes.length > 50 ? rawNotes.slice(0, 50) + '...' : rawNotes;
 
             return '<div class="i-item ' + (isOn ? 'on' : '') + '" onclick="pilihInteraksi(\'' + esc(i.id) + '\')" style="cursor:pointer;">'
                 + '<span class="i-ic">' + getIconSvg(i.type) + '</span>'
                 + '<div class="i-body">'
-                + '<div class="i-top"><b>' + esc(i.notes).slice(0, 50) + (i.notes.length > 50 ? '...' : '') + '</b><span>' + esc(i.date_formatted) + '</span></div>'
+                + '<div class="i-top"><b>' + esc(shortNotes) + '</b><span>' + esc(i.date_formatted) + '</span></div>'
                 + '<div class="i-co">' + clientCode + ' · ' + clientName + '</div>'
-                + '<div class="i-sum">' + esc(i.notes) + '</div>'
+                + '<div class="i-sum">' + esc(rawNotes) + '</div>'
                 + '<div class="i-bot">'
                 + '<span>' + esc(i.type) + ' · ' + esc(i.time_formatted) + ' WIB</span>'
                 + (i.is_follow_up ? '<span class="fu" style="background:#fef3c7; color:#92400e; padding:2px 8px; border-radius:4px; font-size:11px; font-weight:600;">Tindak Lanjut</span>' : '<span class="nofu">Selesai</span>')
@@ -210,8 +209,9 @@ async function muatRiwayat() {
             renderDetail(found);
         }
     } catch (err) {
+        if (err.isUnauthorized) return;
         console.error(err);
-        list.innerHTML = '<div class="empty-box">Gagal memuat riwayat interaksi.</div>';
+        list.innerHTML = '<div class="empty-box">' + esc(formatApiError(err, 'Gagal memuat riwayat interaksi.')) + '</div>';
         renderDetail(null);
     }
 }

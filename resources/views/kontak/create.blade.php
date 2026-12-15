@@ -189,8 +189,11 @@ async function muatKlien() {
             updateClientPreview(sel.value);
         }
     } catch (e) {
+        if (e.isUnauthorized) return;
         console.error(e);
-        sel.innerHTML = '<option value="">Gagal memuat daftar klien</option>';
+        const msg = formatApiError(e, 'Gagal memuat daftar klien.');
+        sel.innerHTML = '<option value="">' + msg + '</option>';
+        if (typeof showFlash === 'function') showFlash(msg, 'error');
     }
 }
 

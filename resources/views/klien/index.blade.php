@@ -34,6 +34,7 @@
 
     <div class="toolbar">
         <label class="srch grow">
+            <x-icon name="search" size="16" />
             <input id="q" placeholder="Cari kode atau nama perusahaan..." autocomplete="off">
         </label>
         <div class="sel">
@@ -42,7 +43,9 @@
                 <option value="active">Aktif</option>
                 <option value="archived">Arsip</option>
             </select>
+            <x-icon name="chevD" size="14" />
         </div>
+        <button type="button" id="btn-reset" class="btn btn-outline btn-sm" style="display:none;" onclick="resetFilter()">Reset</button>
     </div>
 
     <div class="tbl-wrap">
@@ -59,9 +62,17 @@
     <div class="pager">
         <span class="muted sm" id="info-baris"></span>
         <div class="pg-r">
-            <button class="pg" id="prev">&lsaquo;</button>
-            <span class="muted sm" id="no-halaman"></span>
-            <button class="pg" id="next">&rsaquo;</button>
+            <div class="sel sm">
+                <select id="per-page">
+                    <option value="8">8 / halaman</option>
+                    <option value="16">16 / halaman</option>
+                    <option value="32">32 / halaman</option>
+                </select>
+                <x-icon name="chevD" size="14" />
+            </div>
+            <button class="pg" id="prev" disabled aria-label="Sebelumnya"><x-icon name="chevL" size="14" /></button>
+            <span class="muted sm" id="no-halaman">1 / 1</span>
+            <button class="pg" id="next" disabled aria-label="Berikutnya"><x-icon name="chevR" size="14" /></button>
         </div>
     </div>
 </section>
@@ -69,42 +80,51 @@
 
 @push('scripts')
 <script>
-const LIMIT = 8;
-let page = 1, lastPage = 1, timer = null;
+let limit = 8;
+let page = 1;
+let lastPage = 1;
+let timer = null;
 
-const esc = (s) => String(s ?? '-').replace(/[&<>"']/g,
-    (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
-async function muatStatistik() {
-    const [semua, aktif, arsip] = await Promise.all([
-        api('GET', '/clients?limit=1'),
-        api('GET', '/clients?limit=1&status=active'),
-        api('GET', '/clients?limit=1&status=archived'),
-    ]);
-    document.getElementById('st-total').textContent = semua.meta.total;
-    document.getElementById('st-aktif').textContent = aktif.meta.total;
-    document.getElementById('st-arsip').textContent = arsip.meta.total;
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.get('q')) {
+    document.getElementById('q').value = urlParams.get('q');
+}
+if (urlParams.get('status')) {
+    document.getElementById('status').value = urlParams.get('status');
 }
 
 async function muatDaftar() {
     const tbody = document.getElementById('tbody');
-    const params = new URLSearchParams({ limit: LIMIT, page });
     const q = document.getElementById('q').value.trim();
     const st = document.getElementById('status').value;
+
+    const btnReset = document.getElementById('btn-reset');
+    if (btnReset) {
+        btnReset.style.display = (q || st) ? 'inline-flex' : 'none';
+    }
+
+    const params = new URLSearchParams({ limit, page });
     if (q) params.set('q', q);
     if (st) params.set('status', st);
 
     try {
         const res = await api('GET', '/clients?' + params.toString());
-        lastPage = res.meta.last_page;
-        document.getElementById('chip-total').textContent = res.meta.total + ' klien';
-        document.getElementById('info-halaman').textContent = 'Halaman ' + res.meta.current_page + ' dari ' + res.meta.last_page;
-        document.getElementById('info-baris').textContent = 'Total ' + res.meta.total + ' klien';
-        document.getElementById('no-halaman').textContent = res.meta.current_page + ' / ' + res.meta.last_page;
+        lastPage = res.meta.last_page || 1;
+
+        if (res.meta.stats) {
+            document.getElementById('st-total').textContent = res.meta.stats.total ?? 0;
+            document.getElementById('st-aktif').textContent = res.meta.stats.active ?? 0;
+            document.getElementById('st-arsip').textContent = res.meta.stats.archived ?? 0;
+        }
+
+        document.getElementById('chip-total').textContent = (res.meta.total ?? 0) + ' klien';
+        document.getElementById('info-halaman').textContent = 'Halaman ' + (res.meta.current_page || 1) + ' dari ' + lastPage;
+        document.getElementById('info-baris').textContent = 'Total ' + (res.meta.total ?? 0) + ' klien';
+        document.getElementById('no-halaman').textContent = (res.meta.current_page || 1) + ' / ' + lastPage;
         document.getElementById('prev').disabled = page <= 1;
         document.getElementById('next').disabled = page >= lastPage;
 
-        if (res.data.length === 0) {
+        if (!res.data || res.data.length === 0) {
             const kosong = (q || st)
                 ? 'Data klien tidak ditemukan.'
                 : 'Belum ada klien terdaftar. Tambahkan klien pertama untuk memulai.';
@@ -114,32 +134,51 @@ async function muatDaftar() {
 
         tbody.innerHTML = res.data.map((c) => {
             const aktif = c.status === 'active';
+            const toggleLabel = aktif ? 'Arsipkan' : 'Pulihkan';
             return '<tr>'
                 + '<td>' + esc(c.code) + '</td>'
                 + '<td><b>' + esc(c.name) + '</b></td>'
                 + '<td>' + esc(c.city) + '</td>'
-                + '<td>' + esc(c.phone) + '</td>'
+                + '<td>' + esc(c.phone || c.mobile) + '</td>'
                 + '<td>' + esc(c.email) + '</td>'
                 + '<td><span class="badge ' + (aktif ? 'ok' : 'mute') + '"><i></i>' + (aktif ? 'Aktif' : 'Arsip') + '</span></td>'
-                + '<td><a class="btn btn-outline btn-sm" href="/klien/' + encodeURIComponent(c.code) + '">Lihat</a> '
-                + '<a class="btn btn-outline btn-sm" href="/klien/' + encodeURIComponent(c.code) + '/edit">Edit</a> '
-                + (aktif ? '<button class="btn btn-outline btn-sm" onclick="arsipkan(\'' + esc(c.id) + '\')">Arsipkan</button>' : '')
-                + '</td></tr>';
+                + '<td><div class="acts" style="display:flex; gap:6px;">'
+                + '<a class="btn btn-outline btn-sm" href="/klien/' + encodeURIComponent(c.code) + '">Lihat</a>'
+                + '<a class="btn btn-outline btn-sm" href="/klien/' + encodeURIComponent(c.code) + '/edit">Edit</a>'
+                + '<button type="button" class="btn btn-outline btn-sm" onclick="ubahStatus(\'' + esc(c.id) + '\', \'' + (aktif ? 'archived' : 'active') + '\')">' + toggleLabel + '</button>'
+                + '</div></td></tr>';
         }).join('');
     } catch (err) {
-        const pesan = (err.error && err.error.message) || 'Gagal memuat data klien.';
+        if (err.isUnauthorized) return;
+        const pesan = formatApiError(err, 'Gagal memuat data klien.');
         tbody.innerHTML = '<tr><td colspan="7" class="empty">' + esc(pesan) + '</td></tr>';
     }
 }
 
-async function arsipkan(id) {
-    if (!confirm('Arsipkan klien ini?')) return;
+async function ubahStatus(id, targetStatus) {
+    const pesan = targetStatus === 'archived'
+        ? 'Arsipkan klien ini beserta seluruh kontaknya?'
+        : 'Pulihkan klien ini dan kembalikan ke daftar aktif?';
+    if (!confirm(pesan)) return;
     try {
-        await api('PATCH', '/clients/' + id + '/status');
-        await Promise.all([muatDaftar(), muatStatistik()]);
+        const res = await api('PATCH', '/clients/' + encodeURIComponent(id) + '/status', { status: targetStatus });
+        if (typeof showFlash === 'function') {
+            showFlash(res.message || 'Status klien berhasil diperbarui.', 'ok');
+        }
+        await muatDaftar();
     } catch (err) {
-        alert((err.error && err.error.message) || 'Gagal mengarsipkan klien.');
+        if (err.isUnauthorized) return;
+        const msg = (err.error && err.error.message) || 'Gagal mengubah status klien.';
+        if (typeof showFlash === 'function') showFlash(msg, 'error');
+        else alert(msg);
     }
+}
+
+function resetFilter() {
+    document.getElementById('q').value = '';
+    document.getElementById('status').value = '';
+    page = 1;
+    muatDaftar();
 }
 
 document.getElementById('q').addEventListener('input', () => {
@@ -147,10 +186,14 @@ document.getElementById('q').addEventListener('input', () => {
     timer = setTimeout(() => { page = 1; muatDaftar(); }, 300);
 });
 document.getElementById('status').addEventListener('change', () => { page = 1; muatDaftar(); });
+document.getElementById('per-page').addEventListener('change', (e) => {
+    limit = parseInt(e.target.value, 10);
+    page = 1;
+    muatDaftar();
+});
 document.getElementById('prev').addEventListener('click', () => { if (page > 1) { page--; muatDaftar(); } });
 document.getElementById('next').addEventListener('click', () => { if (page < lastPage) { page++; muatDaftar(); } });
 
-muatStatistik();
 muatDaftar();
 </script>
 @endpush
