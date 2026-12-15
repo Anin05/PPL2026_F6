@@ -3,10 +3,10 @@ info:
   title: API Modul Referensi Klien dan Kontak (F6)
   description: >-
     Spesifikasi RESTful API Modul F6 (CRM Klien dan Kontak) ERP Software PT
-    Anaheim Nimbus Universal. Berintegrasi penuh dengan Kelompok 1 (F-1) 
-    untuk autentikasi JWT serta otorisasi peran (AM, ADMIN, CEO, COO), 
-    dan menyediakan endpoint referensi klien untuk Kelompok D-1 (Registrasi Proyek & Intake).
-  version: 1.2.1
+    Anaheim Nimbus Universal. Berintegrasi dengan Kelompok 1 (F-1) untuk
+    autentikasi JWT serta otorisasi peran (AM, ADMIN, CEO, COO), dan
+    menyediakan endpoint referensi klien untuk Kelompok D-1 (Registrasi Proyek & Intake).
+  version: 1.3.0
   contact:
     name: Kelompok F-6 (Kelas F)
     email: client.support@anaheimnimbus.co.id
@@ -18,6 +18,54 @@ security:
   - bearerAuth: []
 
 paths:
+  /session/login:
+    post:
+      summary: Autentikasi sesi melalui layanan identitas F-1
+      operationId: loginSession
+      tags:
+        - Auth
+      security: []
+      description: >-
+        Meneruskan kredensial login (emailOrUsername dan password) ke layanan F-1
+        untuk memperoleh token JWT (accessToken) beserta identitas akun dan roleCode.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - emailOrUsername
+                - password
+              properties:
+                emailOrUsername:
+                  type: string
+                  example: account.manager
+                password:
+                  type: string
+                  format: password
+                  example: "********"
+      responses:
+        '200':
+          description: Autentikasi berhasil dan token JWT diterbitkan.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken:
+                    type: string
+                    example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.<redacted>
+                  accountId:
+                    type: string
+                    example: 01929b4a-83a1-7d55-8b12-9f7c2e4a6b10
+                  roleCode:
+                    $ref: '#/components/schemas/RoleCodeF1'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableError'
+
   /clients:
     get:
       summary: Mendapatkan daftar klien (API Referensi Konsumen D-1 & Internal F6)
@@ -25,7 +73,7 @@ paths:
       tags:
         - Clients
       description: >-
-        Digunakan oleh D-1 untuk mengambil referensi registrasi proyek (hanya membaca field 
+        Digunakan oleh D-1 untuk mengambil referensi registrasi proyek (hanya membaca field
         referensi) dan Frontend F6 untuk pencarian klien.
       parameters:
         - name: q
@@ -34,7 +82,7 @@ paths:
           required: false
           schema:
             type: string
-            example: anaheim
+            example: maju
         - name: status
           in: query
           description: Filter status klien (active/archived)
@@ -79,9 +127,13 @@ paths:
                         example: 10
                       total:
                         type: integer
-                        example: 1
+                        example: 3
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableError'
 
     post:
       summary: Mendaftarkan klien baru (Internal F6 - Uji 1 / VAL-01 & VAL-02)
@@ -89,7 +141,7 @@ paths:
       tags:
         - Clients
       description: >-
-        Membuat data master klien baru. Memerlukan peran AM, ADMIN, CEO, atau COO 
+        Membuat data master klien baru. Memerlukan peran AM, ADMIN, CEO, atau COO
         berdasarkan verifikasi token F-1.
       requestBody:
         required: true
@@ -123,6 +175,8 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '403':
           $ref: '#/components/responses/ForbiddenError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableError'
 
   /clients/{clientId}:
     get:
@@ -131,16 +185,16 @@ paths:
       tags:
         - Clients
       description: >-
-        Validasi dan pengambilan detail klien oleh D-1 (Intake Proyek) maupun 
-        internal F6. Menerima UUID maupun kode bisnis (contoh KLI-001).
+        Validasi dan pengambilan detail klien oleh D-1 (Intake Proyek) maupun
+        internal F6. Menerima UUID maupun kode bisnis (contoh CLI-001).
       parameters:
         - name: clientId
           in: path
-          description: UUID Klien atau Kode Klien (misal 01a17853-41ae-... atau KLI-001)
+          description: UUID Klien atau Kode Klien (misal 01a17853-41ae-... atau CLI-001)
           required: true
           schema:
             type: string
-            example: KLI-001
+            example: CLI-001
       responses:
         '200':
           description: Detail klien ditemukan.
@@ -156,8 +210,12 @@ paths:
                     $ref: '#/components/schemas/Client'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableError'
 
     put:
       summary: Mengubah data kontak/profil klien (Internal F6 - Uji 3)
@@ -168,11 +226,11 @@ paths:
       parameters:
         - name: clientId
           in: path
-          description: UUID Klien atau Kode Klien (misal KLI-001)
+          description: UUID Klien atau Kode Klien (misal CLI-001)
           required: true
           schema:
             type: string
-            example: KLI-001
+            example: CLI-001
       requestBody:
         required: true
         content:
@@ -182,7 +240,7 @@ paths:
               properties:
                 name:
                   type: string
-                  example: PT Anaheim Nimbus Universal
+                  example: PT Maju Jaya
                 address:
                   type: string
                   example: Jl. Jendral Sudirman No. 123
@@ -197,7 +255,7 @@ paths:
                   example: 081234567890
                 email:
                   type: string
-                  example: contact@anaheim.co.id
+                  example: contact@majujaya.co.id
       responses:
         '200':
           description: Data klien berhasil diperbarui.
@@ -222,24 +280,37 @@ paths:
           $ref: '#/components/responses/ForbiddenError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableError'
 
   /clients/{clientId}/status:
     patch:
-      summary: Mengarsipkan klien dan kontaknya (Internal F6)
-      operationId: archiveClient
+      summary: Mengubah status klien (active / archived)
+      operationId: updateClientStatus
       tags:
         - Clients
-      description: Transisi status klien dari active ke archived tanpa hard-delete.
+      description: Transisi status klien antara active dan archived tanpa hard-delete.
       parameters:
         - name: clientId
           in: path
           required: true
           schema:
             type: string
-            example: KLI-001
+            example: CLI-001
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [active, archived]
+                  example: archived
       responses:
         '200':
-          description: Klien dan kontaknya berhasil diarsipkan.
+          description: Status klien berhasil diperbarui.
           content:
             application/json:
               schema:
@@ -250,7 +321,7 @@ paths:
                     example: true
                   message:
                     type: string
-                    example: Klien dan kontaknya berhasil diarsipkan.
+                    example: Status klien berhasil diperbarui.
                   data:
                     $ref: '#/components/schemas/Client'
         '401':
@@ -259,6 +330,8 @@ paths:
           $ref: '#/components/responses/ForbiddenError'
         '404':
           $ref: '#/components/responses/NotFoundError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableError'
 
 components:
   securitySchemes:
@@ -268,13 +341,13 @@ components:
       bearerFormat: JWT
       description: >-
         Token JWT resmi yang diterbitkan oleh F-1 (POST /auth/login);
-        membawa akunId dan kodePeran (misal AM, ADMIN, CEO, COO).
+        membawa accountId dan roleCode (misal AM, ADMIN, CEO, COO).
 
   schemas:
-    KodePeranF1:
+    RoleCodeF1:
       type: string
-      enum: [CEO, COO, CTO, ADMIN, AM, PM, KARYAWAN, TENAGA_AHLI]
-      description: Referensi peran kanonis dari modul F-1.
+      enum: [CEO, COO, CTO, CFO, ADMIN, AM, PM, EMPLOYEE, SPECIALIST, TW, TL]
+      description: Referensi 11 peran kanonis dari modul F-1 (kontrak v0.5.0+).
 
     ClientInput:
       type: object
@@ -284,7 +357,7 @@ components:
       properties:
         code:
           type: string
-          example: KLI-001
+          example: CLI-004
           description: Kode unik klien diterbitkan F6 (VAL-01)
         name:
           type: string
@@ -315,10 +388,10 @@ components:
           example: 01a17853-41ae-72b3-b76d-c78de8d03c6f
         code:
           type: string
-          example: KLI-001
+          example: CLI-001
         name:
           type: string
-          example: PT Anaheim Nimbus Universal
+          example: PT Maju Jaya
         address:
           type: string
           example: Jl. Jendral Sudirman No. 123
@@ -333,7 +406,7 @@ components:
           example: 081234567890
         email:
           type: string
-          example: contact@anaheim.co.id
+          example: contact@majujaya.co.id
         status:
           type: string
           enum: [active, archived]
@@ -383,12 +456,19 @@ components:
           schema:
             type: object
             properties:
-              code:
-                type: string
-                example: UNAUTHORIZED
-              message:
-                type: string
-                example: Token tidak ada, tidak valid, atau sudah kedaluwarsa.
+              error:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    example: INVALID_TOKEN
+                  message:
+                    type: string
+                    example: Token tidak ada.
+                  details:
+                    type: array
+                    items: {}
+                    example: []
 
     ForbiddenError:
       description: Peran pengguna dari F-1 tidak memiliki izin (bukan AM/ADMIN/CEO/COO).
@@ -397,12 +477,19 @@ components:
           schema:
             type: object
             properties:
-              code:
-                type: string
-                example: FORBIDDEN
-              message:
-                type: string
-                example: Peran pengguna tidak memiliki hak akses untuk operasi ini.
+              error:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    example: FORBIDDEN
+                  message:
+                    type: string
+                    example: Peran pengguna tidak memiliki hak akses untuk operasi ini.
+                  details:
+                    type: array
+                    items: {}
+                    example: []
 
     NotFoundError:
       description: Data klien tidak ditemukan.
@@ -424,3 +511,20 @@ components:
                     type: string
                     nullable: true
                     example: null
+
+    ServiceUnavailableError:
+      description: Layanan identitas F-1 sedang cold-boot (waking) atau tidak dapat dijangkau.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    example: F1_WAKING
+                  message:
+                    type: string
+                    example: Server F-1 sedang bangun, coba lagi sekitar 1-2 menit.
