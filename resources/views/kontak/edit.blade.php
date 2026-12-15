@@ -195,11 +195,20 @@ async function muatData() {
             document.getElementById('side-klien-nama').textContent = k.client.name;
             document.getElementById('side-klien-kode').textContent = k.client.code;
             document.getElementById('side-klien-kota').textContent = k.client.city || '-';
+            const isAktif = k.client.status === 'active';
+            const badge = document.getElementById('side-klien-badge');
+            badge.className = 'badge ' + (isAktif ? 'ok' : 'mute');
+            badge.innerHTML = '<i></i>' + (isAktif ? 'Aktif' : 'Arsip');
         }
     } catch (err) {
+        if (err.isUnauthorized) return;
         console.error(err);
-        alert((err.error && err.error.message) || 'Gagal memuat data kontak.');
-        window.location.href = '/kontak';
+        const msg = formatApiError(err, 'Gagal memuat data kontak.');
+        document.getElementById('info-klien-terhubung').textContent = msg;
+        if (typeof showFlash === 'function') showFlash(msg, 'error');
+        if (err.status === 404) {
+            window.location.href = '/kontak';
+        }
     }
 }
 

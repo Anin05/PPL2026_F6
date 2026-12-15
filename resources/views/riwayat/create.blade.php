@@ -145,6 +145,16 @@ const urlParams = new URLSearchParams(window.location.search);
 const preselectedClientId = urlParams.get('client_id') || urlParams.get('klien_id');
 const preselectedClientCode = urlParams.get('kode') || urlParams.get('client_code');
 
+// Sesuaikan tanggal & waktu default dengan jam lokal browser
+(function initLocalDateTime() {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const localDate = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+    const localTime = pad(now.getHours()) + ':' + pad(now.getMinutes());
+    document.getElementById('inp-date').value = localDate;
+    document.getElementById('inp-time').value = localTime;
+})();
+
 function toggleTindakLanjut(checked) {
     document.getElementById('box-tindak-lanjut').style.display = checked ? 'block' : 'none';
 }
@@ -182,8 +192,11 @@ async function muatKlien() {
             updateClientPreview(sel.value);
         }
     } catch (e) {
+        if (e.isUnauthorized) return;
         console.error(e);
-        sel.innerHTML = '<option value="">Gagal memuat daftar klien</option>';
+        const msg = formatApiError(e, 'Gagal memuat daftar klien.');
+        sel.innerHTML = '<option value="">' + msg + '</option>';
+        if (typeof showFlash === 'function') showFlash(msg, 'error');
     }
 }
 

@@ -30,6 +30,10 @@
 
   <script src="{{ asset('js/api.js') }}"></script>
   <script>
+    if (sessionStorage.getItem('token')) {
+      location.replace('/dashboard');
+    }
+
     document.getElementById('form-login').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = e.target.querySelector('button');
@@ -44,14 +48,23 @@
         if (!token) throw { error: { message: 'Respons login tidak berisi accessToken.' } };
         const boleh = ['CEO', 'COO', 'ADMIN', 'AM'];
         if (res.account && !boleh.includes(res.account.roleCode)) {
-          throw { error: { message: 'Peran Anda tidak memiliki akses ke modul CRM Klien.' } };
+          throw {
+            status: 403,
+            error: {
+              code: 'FORBIDDEN',
+              message: 'Peran Anda (' + (res.account.roleCode || '-') + ') tidak memiliki akses ke modul CRM Klien.',
+            },
+          };
         }
         sessionStorage.setItem('token', token);
         if (res.account) sessionStorage.setItem('account', JSON.stringify(res.account));
-        location.href = '/klien';
+        location.href = '/dashboard';
       } catch (err) {
-        pesan.textContent = (err.error && err.error.message)
-  || ('Login gagal (status ' + (err.status || 'tidak ada respons') + ').');
+        pesan.textContent = formatApiError(
+          err,
+          'Login gagal (status ' + (err.status || 'tidak ada respons') + ').'
+        );
+        btn.disabled = false;
         btn.textContent = 'Masuk';
       }
     });

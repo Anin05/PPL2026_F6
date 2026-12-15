@@ -82,9 +82,6 @@
 
 @push('scripts')
 <script>
-const esc = (s) => String(s ?? '-').replace(/[&<>"']/g,
-    (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
 function getIconSvg(type) {
     const t = String(type).toLowerCase();
     if (t.includes('rapat') || t.includes('meeting') || t.includes('video')) {
@@ -126,8 +123,10 @@ async function muatDashboard() {
                 + '</li>';
         }).join('');
     } catch (err) {
+        if (err.isUnauthorized) return;
         console.error(err);
-        document.getElementById('mini-list-interaksi').innerHTML = '<li class="empty">Gagal memuat ringkasan dashboard.</li>';
+        document.getElementById('mini-list-interaksi').innerHTML =
+            '<li class="empty">' + esc(formatApiError(err, 'Gagal memuat ringkasan dashboard.')) + '</li>';
     }
 }
 

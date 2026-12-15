@@ -143,7 +143,7 @@
 
 @push('scripts')
 <script>
-const CLIENT_ID = @json($klien?->id ?? null);
+let CLIENT_ID = @json($klien?->id ?? null);
 const KODE = @json($kode);
 
 function tampilkanError(details) {
@@ -160,12 +160,29 @@ function tampilkanError(details) {
     });
 }
 
+async function sinkronkanDataKlien() {
+    try {
+        const res = await api('GET', '/clients/' + encodeURIComponent(KODE));
+        const c = res.data;
+        if (!c) return;
+        CLIENT_ID = c.id;
+        document.getElementById('inp-name').value = c.name || '';
+        document.getElementById('inp-code').value = c.code || KODE;
+        document.getElementById('inp-address').value = c.address || '';
+        document.getElementById('inp-city').value = c.city || '';
+        document.getElementById('inp-phone').value = c.phone || '';
+        document.getElementById('inp-mobile').value = c.mobile || '';
+        document.getElementById('inp-email').value = c.email || '';
+        document.getElementById('sel-status').value = c.status || 'active';
+    } catch (err) {
+        if (err.isUnauthorized) return;
+        console.error(err);
+    }
+}
+
 document.getElementById('form-edit-klien').addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!CLIENT_ID) {
-        alert('ID klien tidak ditemukan. Silakan muat ulang halaman.');
-        return;
-    }
+    const targetId = CLIENT_ID || KODE;
 
     const btn = document.getElementById('btn-submit');
     const label = btn.innerHTML;
@@ -175,7 +192,7 @@ document.getElementById('form-edit-klien').addEventListener('submit', async (e) 
     const f = Object.fromEntries(new FormData(e.target));
 
     try {
-        await api('PUT', '/clients/' + CLIENT_ID, {
+        await api('PUT', '/clients/' + encodeURIComponent(targetId), {
             name: f.name,
             address: f.address,
             city: f.city,
@@ -188,11 +205,18 @@ document.getElementById('form-edit-klien').addEventListener('submit', async (e) 
         sessionStorage.setItem('flash', 'Data klien ' + f.name + ' berhasil diperbarui.');
         location.href = '/klien';
     } catch (err) {
+        if (err.isUnauthorized) return;
         tampilkanError(err.error && err.error.details);
-        alert((err.error && err.error.message) || 'Gagal memperbarui data klien.');
+        const msg = (err.error && err.error.message) || 'Gagal memperbarui data klien.';
+        if (typeof showFlash === 'function') showFlash(msg, 'error');
+        else alert(msg);
         btn.disabled = false;
         btn.innerHTML = label;
     }
 });
+
+if (!CLIENT_ID) {
+    sinkronkanDataKlien();
+}
 </script>
 @endpush
