@@ -2,32 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Klien;
-use App\Models\Kontak;
-use App\Models\Interaksi;
-use Illuminate\Http\Request;
+use Illuminate\Contracts\View\View;
 
 class DashboardController extends Controller
 {
-    public function index()
+    /**
+     * Menampilkan halaman utama dashboard CRM.
+     */
+    public function index(): View
     {
-        $totalKlien = Klien::count();
-        $klienAktif = Klien::aktif()->count();
-        $totalKontak = Kontak::count();
-        $tindakLanjut = Interaksi::whereNotNull('follow_tgl')->count();
-
-        $interaksiTerbaru = Interaksi::with(['klien', 'kontak'])
-            ->latest('tgl')
-            ->take(5)
-            ->get();
-
-        return view('dashboard', compact(
-            'totalKlien',
-            'klienAktif',
-            'totalKontak',
-            'tindakLanjut',
-            'interaksiTerbaru'
-        ));
+        return view('dashboard');
     }
 }
-

@@ -1,51 +1,36 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\ArsipController;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\KlienController;
 use App\Http\Controllers\KontakController;
-use App\Http\Controllers\InteraksiController;
-use App\Http\Controllers\ArsipController;
+use App\Http\Controllers\RiwayatController;
+use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return redirect()->route('dashboard');
-});
+Route::redirect('/', '/dashboard');
 
+// Autentikasi
+Route::get('/login', [AuthController::class, 'login'])->name('login');
+
+// Dashboard
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
 // Master Klien
-Route::prefix('klien')->name('klien.')->group(function () {
-    Route::get('/', [KlienController::class, 'index'])->name('index');
-    Route::get('/tambah', [KlienController::class, 'create'])->name('create');
-    Route::post('/', [KlienController::class, 'store'])->name('store');
-    Route::get('/export', [KlienController::class, 'export'])->name('export');
-    Route::get('/{kode}', [KlienController::class, 'show'])->name('show');
-    Route::get('/{kode}/edit', [KlienController::class, 'edit'])->name('edit');
-    Route::put('/{kode}', [KlienController::class, 'update'])->name('update');
-    Route::delete('/{kode}', [KlienController::class, 'destroy'])->name('destroy');
-    Route::post('/{kode}/arsipkan', [KlienController::class, 'arsipkan'])->name('arsipkan');
-    Route::post('/{kode}/pulihkan', [KlienController::class, 'pulihkan'])->name('pulihkan');
-});
+Route::get('/klien', [KlienController::class, 'index'])->name('klien.index');
+Route::get('/klien/tambah', [KlienController::class, 'create'])->name('klien.create');
+Route::get('/klien/{kode}', [KlienController::class, 'show'])->name('klien.show');
+Route::get('/klien/{kode}/edit', [KlienController::class, 'edit'])->name('klien.edit');
+Route::put('/klien/{kode}', [KlienController::class, 'update'])->name('klien.update');
 
 // Kontak Klien
-Route::prefix('kontak')->name('kontak.')->group(function () {
-    Route::get('/', [KontakController::class, 'index'])->name('index');
-    Route::get('/tambah', [KontakController::class, 'create'])->name('create');
-    Route::post('/', [KontakController::class, 'store'])->name('store');
-    Route::get('/{id}/edit', [KontakController::class, 'edit'])->name('edit');
-    Route::put('/{id}', [KontakController::class, 'update'])->name('update');
-    Route::post('/{id}/toggle', [KontakController::class, 'toggleStatus'])->name('toggle');
-    Route::delete('/{id}', [KontakController::class, 'destroy'])->name('destroy');
-});
+Route::get('/kontak', [KontakController::class, 'index'])->name('kontak.index');
+Route::get('/kontak/tambah', [KontakController::class, 'create'])->name('kontak.create');
+Route::get('/kontak/{id}/edit', [KontakController::class, 'edit'])->name('kontak.edit');
 
 // Riwayat Interaksi
-Route::prefix('riwayat')->name('riwayat.')->group(function () {
-    Route::get('/', [InteraksiController::class, 'index'])->name('index');
-    Route::get('/catat', [InteraksiController::class, 'create'])->name('create');
-    Route::post('/', [InteraksiController::class, 'store'])->name('store');
-});
+Route::get('/riwayat', [RiwayatController::class, 'index'])->name('riwayat.index');
+Route::get('/riwayat/tambah', [RiwayatController::class, 'create'])->name('riwayat.create');
 
 // Arsip
-Route::prefix('arsip')->name('arsip.')->group(function () {
-    Route::get('/', [ArsipController::class, 'index'])->name('index');
-});
+Route::get('/arsip', [ArsipController::class, 'index'])->name('arsip.index');

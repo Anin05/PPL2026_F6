@@ -1,58 +1,213 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Modul F-6: CRM (Client and Contact Management)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**ERP PT Anaheim Nimbus Universal — Kelompok F-6 (Kelas F)**
 
-## About Laravel
+## 1. Deskripsi Aplikasi
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Modul F-6 mengelola data klien, kontak, dan riwayat interaksi perusahaan di sistem ERP PT Anaheim Nimbus Universal. Modul ini menyediakan RESTful API referensi klien yang dipakai oleh modul lain (seperti modul Registrasi Proyek & Intake D-1), serta mengintegrasikan keamanan hak akses terpusat berbasis token JWT dari modul Identitas dan Akun (F-1).
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+Fitur yang dikembangkan:
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **Dashboard CRM**: Ringkasan metrik statistik klien, kontak, dan log interaksi terbaru.
+- **Master Klien**: Daftar, pencarian, detail, tambah, dan edit data klien.
+- **Kontak Klien**: Pengelolaan kontak per klien (PIC dan Direktur) maupun global.
+- **Riwayat Interaksi**: Perekaman log komunikasi/interaksi klien dengan catatan dan waktu.
+- **Pengarsipan & Pemulihan (Archive & Restore)**: Fitur soft-archive dan restore untuk klien serta kontak.
+- **Autentikasi & Keamanan Hak Akses (F-1)**: Proteksi API berbasis token JWT F-1 via middleware `VerifyF1Token` (menolak token ilegal dengan 401 dan membatasi izin peran dengan 403).
+- **Halaman Login Web**: Integrasi sesi login langsung ke server F-1.
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## 2. Teknologi
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+| Teknologi | Keterangan |
+|---|---|
+| Laravel 13 | Framework backend dan tampilan (Blade) |
+| PHP 8.3 / 8.4+ | Bahasa pemrograman backend |
+| SQLite | Database lokal bawaan (`database/database.sqlite`) |
+| Composer | Pengelola dependency PHP |
+| REST API | Komunikasi antar-modul (`/api/v1`) |
+| JavaScript (Fetch API) | Integrasi frontend memanggil API secara asynchronous |
+| OpenAPI 3.0 | Dokumentasi kontrak API (`openapi/openapi.yaml`) |
+| GitHub | Pengelolaan repositori dan kolaborasi tim |
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+---
 
-## Agentic Development
+## 3. Cabang (Branch)
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+| Cabang | Fungsi |
+|---|---|
+| `main` | **Cabang produksi / rilis**: berisi seluruh kode backend, frontend, dan integrasi terbaru yang stabil. |
+| `integrasi` | **Cabang kerja integrasi**: penggabungan backend API, middleware F-1, dan antarmuka web. |
+| `be_anandita` | Cabang kerja backend & API |
+| `fe_mustika` | Cabang kerja frontend Blade |
+| `design_fernanda` | Cabang kerja UI/UX designer |
 
-```bash
-composer require laravel/boost --dev
+---
 
-php artisan boost:install
+## 4. Struktur Folder
+
+```text
+PPL2026_F6/
+├── app/
+│   ├── Http/
+│   │   ├── Controllers/Api/   # ClientController, ContactController, InteractionController, DashboardController, SessionController
+│   │   └── Middleware/        # VerifyF1Token.php (verifikasi token & role ke F-1)
+│   └── Models/                # Client, Contact, Interaction
+├── database/
+│   ├── migrations/            # Tabel clients, contacts, interactions (UUID)
+│   └── seeders/               # ClientSeeder, DatabaseSeeder (data contoh CLI-001 s.d. CLI-003)
+├── openapi/
+│   └── openapi.yaml           # Dokumentasi spesifikasi kontrak API
+├── public/
+│   ├── css/                   # style.css, layout.css
+│   └── js/api.js              # Interseptor fetch API (Bearer token & redirect otomatis)
+├── resources/views/           # Halaman web Blade (login, dashboard, klien, kontak, riwayat, arsip, layouts)
+├── routes/
+│   ├── api.php                # Endpoint /api/v1 ber-middleware
+│   └── web.php                # Rute antarmuka web
+├── tests/                     # Automated testing (Feature & Unit)
+├── .env.example
+├── composer.json
+└── README.md
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+---
 
-## Contributing
+## 5. Cara Menjalankan di Lokal
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### A. Persyaratan
+- PHP 8.3 / 8.4+ (dengan ekstensi `pdo_sqlite` dan `curl`)
+- Composer
+- Git
+- Browser (Google Chrome / Microsoft Edge / Mozilla Firefox)
 
-## Code of Conduct
+*(Pengguna **Laragon** sudah otomatis memiliki PHP dan Composer).*
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### B. Langkah Instalasi
 
-## Security Vulnerabilities
+1. **Clone repositori:**
+   ```bash
+   git clone https://github.com/Anin05/PPL2026_F6.git
+   cd PPL2026_F6
+   ```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+2. **Install dependensi PHP:**
+   ```bash
+   composer install
+   ```
 
-## License
+3. **Buat file environment `.env`:**
+   * Di Windows CMD/PowerShell:
+     ```cmd
+     copy .env.example .env
+     ```
+   * Di Linux / macOS:
+     ```bash
+     cp .env.example .env
+     ```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+4. **Pastikan konfigurasi `.env` memiliki baris berikut:**
+   ```env
+   DB_CONNECTION=sqlite
+   F1_URL=https://ppl-f-13948.containers.snapdeploy.app
+   ```
+
+5. **Generate App Key & Siapkan Database (Seeder):**
+   ```bash
+   php artisan key:generate
+   php artisan migrate:fresh --seed
+   ```
+   *(Jika muncul pertanyaan konfirmasi pembuatan file database SQLite, ketik `yes` lalu tekan Enter).*
+
+6. **Jalankan server aplikasi:**
+   ```bash
+   php artisan serve
+   ```
+   Aplikasi dapat diakses di browser pada: **`http://127.0.0.1:8000`**
+
+---
+
+## 6. Akun Uji Coba Demo (Integrasi Server F-1)
+
+Sistem login terhubung langsung ke Server F-1 (`https://ppl-f-13948.containers.snapdeploy.app`).
+
+> **Password semua akun demo:** `Password123!`
+
+| Username / Email | Peran (Role) | Hak Akses Modul CRM F-6 | Skenario Uji |
+|---|---|---|---|
+| `super.admin` | **ADMIN** | **Diizinkan (200 OK)** | Akses penuh seluruh modul CRM |
+| `yuril.salsabila` | **COO** | **Diizinkan (200 OK)** | Akses pimpinan operasional |
+| `account.manager` | **AM** | **Diizinkan (200 OK)** | Pengelolaan data klien & kontak |
+| `dwi.saputra` | **EMPLOYEE** | **Ditolak (403 Forbidden)** | Pengujian penolakan peran tidak berwenang |
+| `maelani.tw` | **TW** | **Ditolak (403 Forbidden)** | Pengujian penolakan peran tidak berwenang |
+
+---
+
+## 7. Status Halaman Web
+
+Seluruh antarmuka web telah terintegrasi penuh memanggil REST API lokal (`/api/v1`):
+
+| Halaman | Alamat URL | Fungsi & Fitur | Status |
+|---|---|---|---|
+| **Login** | `/login` | Masuk ke sistem via autentikasi F-1 & simpan accessToken | **Selesai** |
+| **Dashboard** | `/dashboard` | Agregasi statistik klien, kontak, dan riwayat interaksi terbaru | **Selesai** |
+| **Master Klien** | `/klien` | Pencarian, filter kota, pagination, dan daftar klien aktif | **Selesai** |
+| **Tambah Klien** | `/klien/tambah` | Formulir pendaftaran klien baru | **Selesai** |
+| **Detail Klien** | `/klien/{kode}` | Profil klien, daftar kontak PIC/Direktur, dan log interaksi | **Selesai** |
+| **Edit Klien** | `/klien/{kode}/edit`| Pembaruan data informasi klien | **Selesai** |
+| **Kontak Klien** | `/kontak` | Pengelolaan data kontak global & tambah kontak per klien | **Selesai** |
+| **Riwayat Interaksi** | `/riwayat` | Pencatatan komunikasi klien dengan filter tanggal & kanal | **Selesai** |
+| **Arsip** | `/arsip` | Daftar klien nonaktif dan tombol pemulihan (*restore*) | **Selesai** |
+
+---
+
+## 8. Dokumentasi & Endpoint API
+
+Kontrak API didokumentasikan dengan OpenAPI pada berkas [`openapi/openapi.yaml`](openapi/openapi.yaml).
+
+Semua endpoint dilindungi oleh middleware `VerifyF1Token` dan mewajibkan header:
+`Authorization: Bearer <accessToken>`
+
+### Endpoint Utama (`/api/v1`):
+
+* **Sesi Publik:**
+  * `POST /session/login` — Login kredensial pengguna ke server F-1
+* **Dashboard & Statistik:**
+  * `GET /dashboard` — Statistik total klien, kontak, interaksi, dan log terbaru
+* **Master Klien:**
+  * `GET /clients` — Mendapatkan daftar klien (`q`, `status`, `city`, `limit`, `page`)
+  * `POST /clients` — Mendaftarkan klien baru
+  * `GET /clients/{id}` — Melihat detail klien (menerima UUID maupun kode klien)
+  * `PUT /clients/{id}` — Memperbarui data klien
+  * `PATCH /clients/{id}/status` — Mengubah status klien (active / archived)
+* **Kontak Klien:**
+  * `GET /contacts` & `POST /contacts` — Kontak global
+  * `GET, POST /clients/{id}/contacts` — Kontak per klien
+  * `PUT, PATCH, DELETE /contacts/{id}` — Operasi kontak
+* **Riwayat Interaksi:**
+  * `GET, POST /interactions` — Riwayat interaksi global
+  * `GET, POST /clients/{id}/interactions` — Riwayat interaksi per klien
+
+---
+
+## 9. Integrasi Lintas Modul
+
+- **F-1 (Identitas & Akses)**: 
+  Menyediakan token JWT via endpoint `POST /auth/login`. Modul F-6 memverifikasi setiap request ke endpoint F-1 `GET /accounts/{id}/role` untuk memastikan validitas token dan kecocokan peran yang berwenang (`ADMIN`, `AM`, `CEO`, `COO`).
+- **D-1 (Registrasi Proyek & Intake)**: 
+  Mengonsumsi referensi klien aktif via endpoint `GET /api/v1/clients` dan `GET /api/v1/clients/{id}` dalam format JSON standar `{ "success": true, "data": [...] }`.
+
+---
+
+## 10. Pemecahan Masalah (Troubleshooting)
+
+- **Database file does not exist:** Jalankan `php artisan migrate:fresh --seed` (pilih `yes` saat diminta).
+- **Server F-1 sedang bangun (Error 503):** Server Snapdeploy gratisan memiliki fitur tidur otomatis setelah 15 menit *idle*. Tunggu 30–60 detik lalu klik tombol **Masuk** kembali.
+- **Akses Ditolak (401 / 402 / 403):** Pastikan login menggunakan akun berwenang (`super.admin`, `yuril.salsabila`, atau `account.manager`).
+- **Tampilan CSS tidak muncul:** Pastikan folder `public/css/` tersedia dan file `public/css/style.css` terpanggil di layout.
+
+---
+
+**Kelompok F-6 — Kelas F**  
+*Program Studi Teknik Informatika, Universitas Pasundan*

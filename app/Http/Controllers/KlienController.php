@@ -2,223 +2,89 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Klien;
-use App\Models\Kontak;
+use App\Models\Client;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class KlienController extends Controller
 {
-    public function index(Request $request)
+    /**
+     * Menampilkan daftar Master Klien.
+     */
+    public function index(): View
     {
-        $query = Klien::withCount('kontaks');
-
-        if ($request->filled('q')) {
-            $q = trim($request->q);
-            $query->where(function ($sub) use ($q) {
-                $sub->where('kode', 'like', "%{$q}%")
-                    ->orWhere('nama', 'like', "%{$q}%")
-                    ->orWhere('email', 'like', "%{$q}%")
-                    ->orWhere('kota', 'like', "%{$q}%");
-            });
-        }
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
-
-        if ($request->filled('kota')) {
-            $query->where('kota', $request->kota);
-        }
-
-        $perPage = in_array((int)$request->per, [8, 16, 32, 50]) ? (int)$request->per : 8;
-        $kliens = $query->orderBy('baru', 'desc')->latest()->paginate($perPage)->withQueryString();
-
-        $totalKlien = Klien::count();
-        $aktifKlien = Klien::aktif()->count();
-        $arsipKlien = Klien::arsip()->count();
-        $kotas = Klien::select('kota')->distinct()->orderBy('kota')->pluck('kota');
-
-        return view('klien.index', compact('kliens', 'totalKlien', 'aktifKlien', 'arsipKlien', 'kotas'));
+        return view('klien.index');
     }
 
-    public function create()
+    /**
+     * Menampilkan formulir tambah klien baru.
+     */
+    public function create(): View
     {
         return view('klien.create');
     }
 
-    public function store(Request $request)
+    /**
+     * Menampilkan detail klien beserta kontak dan riwayat interaksinya.
+     */
+    public function show(Request $request, string $kode): View
     {
-        $validated = $request->validate([
-            'nama' => 'required|string|max:255',
-            'kota' => 'required|string|max:100',
-            'telp' => 'nullable|string|max:50',
-            'hp' => 'nullable|string|max:50',
-            'email' => 'nullable|email|max:100',
-            'alamat' => 'nullable|string',
-            'status' => 'required|in:Aktif,Arsip',
-        ]);
+        $klien = Client::with(['contacts', 'interactions'])
+            ->where('code', $kode)
+            ->orWhere('id', $kode)
+            ->first();
 
-        // Generate unique client code
-        $clean = preg_replace('/^(PT|CV)\s+/i', '', trim($validated['nama']));
-        $words = preg_split('/\s+/', $clean);
-        $initials = '';
-        foreach ($words as $w) {
-            $initials .= mb_substr($w, 0, 1);
-        }
-        $kode = strtoupper(preg_replace('/[^A-Z0-9]/', '', $initials));
-        if (strlen($kode) < 2) {
-            $kode = 'KLI-' . str_pad(Klien::count() + 1, 3, '0', STR_PAD_LEFT);
-        }
+        $tab = $request->query('tab', 'info');
+        $kontaks = $klien ? $klien->contacts : collect();
+        $interaksis = $klien ? $klien->interactions : collect();
+        $picCount = $kontaks->where('type', 'PIC')->count();
+        $dirCount = $kontaks->where('type', 'Direktur')->count();
 
-        $base = $kode;
-        $counter = 2;
-        while (Klien::where('kode', $kode)->exists()) {
-            $kode = "{$base}-{$counter}";
-            $counter++;
-        }
-
-        $validated['kode'] = $kode;
-        $validated['baru'] = true;
-
-        if ($validated['status'] === 'Arsip') {
-            $validated['tgl_arsip'] = now();
-            $validated['alasan_arsip'] = 'Diarsipkan manual';
-            $validated['diarsipkan_oleh'] = 'Admin CRM';
-        }
-
-        // Reset previous 'baru' flags
-        Klien::where('baru', true)->update(['baru' => false]);
-
-        $klien = Klien::create($validated);
-
-        return redirect()->route('klien.index')->with('success', "Data klien {$klien->nama} berhasil disimpan dengan kode {$klien->kode}.");
+        return view('klien.show', compact(
+            'klien',
+            'kode',
+            'tab',
+            'kontaks',
+            'interaksis',
+            'picCount',
+            'dirCount'
+        ));
     }
 
-    public function show(string $kode, Request $request)
+    /**
+     * Menampilkan formulir edit data klien.
+     */
+    public function edit(string $kode): View
     {
-        $klien = Klien::where('kode', $kode)->firstOrFail();
-        $tab = $request->query('tab', 'pic');
+        $klien = Client::where('code', $kode)
+            ->orWhere('id', $kode)
+            ->first();
 
-        $kontaks = $klien->kontaks()->orderBy('tipe', 'asc')->get();
-        $picCount = $kontaks->where('tipe', 'PIC')->count();
-        $dirCount = $kontaks->where('tipe', 'Direktur')->count();
-
-        $interaksis = $klien->interaksis()->with('kontak')->latest('tgl')->get();
-
-        return view('klien.show', compact('klien', 'tab', 'kontaks', 'picCount', 'dirCount', 'interaksis'));
+        return view('klien.edit', compact('klien', 'kode'));
     }
 
-    public function edit(string $kode)
+    /**
+     * Memperbarui data klien.
+     */
+    public function update(Request $request, string $kode): RedirectResponse
     {
-        $klien = Klien::where('kode', $kode)->firstOrFail();
-        return view('klien.edit', compact('klien'));
-    }
+        $klien = Client::where('code', $kode)
+            ->orWhere('id', $kode)
+            ->firstOrFail();
 
-    public function update(Request $request, string $kode)
-    {
-        $klien = Klien::where('kode', $kode)->firstOrFail();
-
-        $validated = $request->validate([
-            'nama' => 'required|string|max:255',
-            'kota' => 'required|string|max:100',
-            'telp' => 'nullable|string|max:50',
-            'hp' => 'nullable|string|max:50',
-            'email' => 'nullable|email|max:100',
-            'alamat' => 'nullable|string',
-            'status' => 'required|in:Aktif,Arsip',
-        ]);
-
-        if ($validated['status'] === 'Arsip' && $klien->status !== 'Arsip') {
-            $validated['tgl_arsip'] = now();
-            $validated['alasan_arsip'] = 'Diarsipkan manual';
-            $validated['diarsipkan_oleh'] = 'Admin CRM';
-        } elseif ($validated['status'] === 'Aktif' && $klien->status === 'Arsip') {
-            $validated['tgl_arsip'] = null;
-            $validated['alasan_arsip'] = null;
-            $validated['diarsipkan_oleh'] = null;
-        }
-
-        $klien->update($validated);
-
-        return redirect()->route('klien.show', $klien->kode)->with('success', "Perubahan pada data klien {$klien->nama} telah disimpan.");
-    }
-
-    public function destroy(string $kode)
-    {
-        $klien = Klien::where('kode', $kode)->firstOrFail();
-        $nama = $klien->nama;
-        $klien->delete();
-
-        return redirect()->route('klien.index')->with('success', "Data klien {$nama} berhasil dihapus.");
-    }
-
-    public function arsipkan(Request $request, string $kode)
-    {
-        $klien = Klien::where('kode', $kode)->firstOrFail();
         $klien->update([
-            'status' => 'Arsip',
-            'tgl_arsip' => now(),
-            'alasan_arsip' => $request->alasan ?? 'Diarsipkan manual',
-            'diarsipkan_oleh' => 'Admin CRM',
-            'baru' => false,
+            'name' => $request->input('nama') ?? $request->input('name') ?? $klien->name,
+            'address' => $request->input('alamat') ?? $request->input('address') ?? $klien->address,
+            'city' => $request->input('kota') ?? $request->input('city') ?? $klien->city,
+            'phone' => $request->input('telp') ?? $request->input('phone') ?? $klien->phone,
+            'mobile' => $request->input('hp') ?? $request->input('mobile') ?? $klien->mobile,
+            'email' => $request->input('email') ?? $klien->email,
+            'status' => in_array($request->input('status'), ['Arsip', 'archived'], true) ? 'archived' : 'active',
         ]);
 
-        return back()->with('success', "Klien {$klien->nama} berhasil dipindahkan ke arsip.");
-    }
-
-    public function pulihkan(string $kode)
-    {
-        $klien = Klien::where('kode', $kode)->firstOrFail();
-        $klien->update([
-            'status' => 'Aktif',
-            'tgl_arsip' => null,
-            'alasan_arsip' => null,
-            'diarsipkan_oleh' => null,
-        ]);
-
-        return back()->with('success', "Klien {$klien->nama} berhasil dipulihkan ke direktori aktif.");
-    }
-
-    public function export(Request $request): StreamedResponse
-    {
-        $query = Klien::withCount('kontaks');
-        if ($request->filled('q')) {
-            $q = trim($request->q);
-            $query->where(function ($sub) use ($q) {
-                $sub->where('kode', 'like', "%{$q}%")
-                    ->orWhere('nama', 'like', "%{$q}%")
-                    ->orWhere('email', 'like', "%{$q}%");
-            });
-        }
-        if ($request->filled('status')) $query->where('status', $request->status);
-        if ($request->filled('kota')) $query->where('kota', $request->kota);
-
-        $list = $query->get();
-
-        $headers = [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="daftar-klien.csv"',
-        ];
-
-        return response()->stream(function () use ($list) {
-            $handle = fopen('php://output', 'w');
-            fputs($handle, "\xEF\xBB\xBF"); // UTF-8 BOM
-            fputcsv($handle, ['Kode', 'Nama Perusahaan', 'Kota', 'Telepon', 'Email', 'Jumlah Kontak', 'Status']);
-
-            foreach ($list as $c) {
-                fputcsv($handle, [
-                    $c->kode,
-                    $c->nama,
-                    $c->kota,
-                    $c->telp,
-                    $c->email,
-                    $c->kontaks_count,
-                    $c->status,
-                ]);
-            }
-            fclose($handle);
-        }, 200, $headers);
+        return redirect()
+            ->route('klien.index')
+            ->with('success', 'Data klien berhasil diperbarui.');
     }
 }
-

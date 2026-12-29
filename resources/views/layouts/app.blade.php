@@ -90,10 +90,18 @@
                         <i class="dot"></i>
                     </button>
                     <span class="top-sep"></span>
-                    <button class="user" id="userBtn" type="button">
-                        <span class="user-av">AC</span>
-                        <span class="user-t"><b>Admin CRM</b><small>Administrator</small></span>
-                    </button>
+                    <div class="rel" style="display:inline-block;">
+                        <button class="user" id="userBtn" type="button" data-dropdown-trigger>
+                            <span class="user-av" id="userInitial">--</span>
+                            <span class="user-t"><b id="userNameDisplay">Pengguna</b><small id="userRoleDisplay">Memeriksa sesi...</small></span>
+                        </button>
+                        <div class="dropdown-menu" style="right:0; margin-top:8px;">
+                            <button type="button" class="dropdown-item danger" onclick="logoutUser()">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                                Keluar (Logout)
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </header>
 
@@ -142,6 +150,80 @@
                 if (menu) menu.classList.toggle('show');
             }
         });
+    </script>
+    <script src="{{ asset('js/api.js') }}"></script>
+    <script>
+        // Redirect lebih awal jika token sesi belum ada
+        if (!sessionStorage.getItem('token')) {
+            window.location.replace('/login');
+        }
+
+        // Ambil info nama & role yang login dari sessionStorage
+        (function () {
+            try {
+                const acc = JSON.parse(sessionStorage.getItem('account') || '{}');
+                const name = acc.name || acc.fullName || acc.username || acc.email;
+                const role = acc.roleCode || acc.role || 'Staff CRM';
+                const elName = document.getElementById('userNameDisplay');
+                const elRole = document.getElementById('userRoleDisplay');
+                const elInit = document.getElementById('userInitial');
+                if (name) {
+                    if (elName) elName.textContent = name;
+                    if (elRole) elRole.textContent = role;
+                    if (elInit) elInit.textContent = name.substring(0, 2).toUpperCase();
+                } else {
+                    if (elRole) elRole.textContent = role;
+                }
+            } catch (e) {}
+        })();
+
+        // Shortcut Cmd/Ctrl + K untuk fokus ke pencarian topbar
+        document.addEventListener('keydown', function (e) {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                const searchInput = document.querySelector('.top-search input[name="q"]');
+                if (searchInput) {
+                    e.preventDefault();
+                    searchInput.focus();
+                    searchInput.select();
+                }
+            }
+        });
+
+        function showFlash(message, type = 'ok') {
+            const mainContent = document.querySelector('main.content');
+            if (!mainContent || !message) return;
+
+            document.querySelectorAll('.alert.js-flash').forEach((node) => node.remove());
+
+            const el = document.createElement('div');
+            if (type === 'error') {
+                el.className = 'alert js-flash';
+                el.style.cssText = 'background:#fef2f2; border:1px solid #fecaca; color:#991b1b; display:flex; align-items:center; gap:12px; padding:12px 16px; border-radius:8px; margin-bottom:16px;';
+                el.innerHTML = '<span class="al-ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span><div><b>Perhatian:</b><br></div><button class="al-x" type="button" aria-label="Tutup" style="margin-left:auto; background:none; border:none; cursor:pointer;">✕</button>';
+            } else {
+                el.className = 'alert ok js-flash';
+                el.innerHTML = '<span class="al-ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></span><div><b>Berhasil!</b><br></div><button class="al-x" type="button" aria-label="Tutup">✕</button>';
+            }
+
+            el.querySelector('div').append(message);
+            el.querySelector('.al-x').addEventListener('click', () => el.remove());
+            mainContent.prepend(el);
+        }
+
+        function logoutUser() {
+            if (confirm('Yakin ingin keluar (logout) dari akun ini?')) {
+                sessionStorage.clear();
+                window.location.href = '/login';
+            }
+        }
+
+        // tampilkan pesan sukses yang disimpan sebelum pindah halaman
+        (function () {
+            const msg = sessionStorage.getItem('flash');
+            if (!msg) return;
+            sessionStorage.removeItem('flash');
+            showFlash(msg, 'ok');
+        })();
     </script>
     @stack('scripts')
 </body>
