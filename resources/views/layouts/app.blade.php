@@ -80,7 +80,7 @@
                     <form action="{{ route('klien.index') }}" method="GET" class="top-search">
                         <x-icon name="search" size="16" />
                         <input name="q" placeholder="Cari di workspace..." value="{{ request('q') }}" autocomplete="off">
-                        <kbd>⌘ K</kbd>
+                        <kbd id="searchShortcut" style="white-space:nowrap;">Ctrl K</kbd>
                     </form>
                     <button class="icon-btn bell" id="bellBtn" aria-label="Notifikasi" onclick="alert('Tidak ada notifikasi baru.')">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -175,6 +175,14 @@
                     if (elRole) elRole.textContent = role;
                 }
             } catch (e) {}
+        })();
+
+        // Sesuaikan label shortcut topbar sesuai OS (⌘ K untuk macOS, Ctrl K untuk Windows/Linux)
+        (function () {
+            const kbd = document.getElementById('searchShortcut');
+            if (!kbd) return;
+            const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '');
+            kbd.textContent = isMac ? '⌘ K' : 'Ctrl K';
         })();
 
         // Shortcut Cmd/Ctrl + K untuk fokus ke pencarian topbar

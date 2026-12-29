@@ -62,7 +62,7 @@ async function api(method, path, body) {
     const normalizedError = data.error || {
       code: data.code || (res.status === 503 ? 'F1_UNAVAILABLE' : undefined),
       message: data.message || (res.status === 503
-        ? 'Layanan autentikasi F-1 sedang tidak tersedia (503).'
+        ? 'Server F-1 sedang bangun atau tidak tersedia, coba lagi sekitar 1–2 menit.'
         : 'Permintaan gagal diproses.'),
       details: data.details || data.errors || null,
     };

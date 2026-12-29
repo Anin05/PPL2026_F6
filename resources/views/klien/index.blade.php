@@ -142,7 +142,7 @@ async function muatDaftar() {
                 + '<td>' + esc(c.phone || c.mobile) + '</td>'
                 + '<td>' + esc(c.email) + '</td>'
                 + '<td><span class="badge ' + (aktif ? 'ok' : 'mute') + '"><i></i>' + (aktif ? 'Aktif' : 'Arsip') + '</span></td>'
-                + '<td><div class="acts" style="display:flex; gap:6px;">'
+                + '<td><div class="acts" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">'
                 + '<a class="btn btn-outline btn-sm" href="/klien/' + encodeURIComponent(c.code) + '">Lihat</a>'
                 + '<a class="btn btn-outline btn-sm" href="/klien/' + encodeURIComponent(c.code) + '/edit">Edit</a>'
                 + '<button type="button" class="btn btn-outline btn-sm" onclick="ubahStatus(\'' + esc(c.id) + '\', \'' + (aktif ? 'archived' : 'active') + '\')">' + toggleLabel + '</button>'

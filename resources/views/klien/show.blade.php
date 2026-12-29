@@ -205,7 +205,7 @@ async function muatDetail() {
                     <td>${esc(k.email || '-')}</td>
                     <td><span class="badge ${k.status === 'active' ? 'ok' : 'mute'}"><i></i>${k.status === 'active' ? 'Aktif' : 'Arsip'}</span></td>
                     <td>
-                        <div class="acts" style="display:flex; gap:6px;">
+                        <div class="acts" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                             ${k.phone ? `<a class="btn btn-outline btn-sm" href="${formatWaLink(k.phone)}" target="_blank">WA</a>` : ''}
                             <a class="btn btn-outline btn-sm" href="/kontak/${encodeURIComponent(k.id)}/edit">Edit</a>
                         </div>

@@ -85,9 +85,9 @@ table.tbl{width:100%;border-collapse:collapse;min-width:900px}
 .tbl .two{display:flex;flex-direction:column;gap:1px}
 .tbl .two small{font-size:11px;color:var(--muted)}
 .tbl .two span{color:var(--navy);font-weight:500}
-.tbl .acts{display:flex;align-items:center;gap:8px;color:var(--navy)}
-.tbl .acts button,.tbl .acts a{display:grid;place-items:center;width:28px;height:28px;border-radius:6px}
-.tbl .acts button:hover,.tbl .acts a:hover{background:var(--soft)}
+.tbl .acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--navy)}
+.tbl .acts button:not(.btn),.tbl .acts a:not(.btn){display:grid;place-items:center;width:28px;height:28px;border-radius:6px}
+.tbl .acts button:not(.btn):hover,.tbl .acts a:not(.btn):hover{background:var(--soft)}
 .tbl .cnt{display:flex;align-items:center;gap:6px}
 .tbl .empty{text-align:center;padding:40px 0;color:var(--muted)}
 .cell-co{display:flex;align-items:center;gap:12px}
